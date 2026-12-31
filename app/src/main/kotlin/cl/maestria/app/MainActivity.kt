@@ -1,24 +1,24 @@
 package cl.maestria.app
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import cl.maestria.nucleo.Catalogo
-import cl.maestria.nucleo.leerCatalogo
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.activity.viewModels
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.maestria.app.ui.AppMaestria
+import cl.maestria.app.ui.TemaMaestria
 
 class MainActivity : ComponentActivity() {
+    // Fábrica explícita: la de AndroidX retiene la primera Application, y en las pruebas hay una por caso.
+    val modelo: MaestriaViewModel by viewModels {
+        viewModelFactory { initializer { MaestriaViewModel(application) } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { TemaMaestria { PantallaInicio(cargar = { leerCatalogoIncluido(applicationContext) }) } }
+        setContent { TemaMaestria { AppMaestria(modelo) } }
     }
-}
-
-/** Lee la copia del catálogo que viene dentro de la APK. */
-suspend fun leerCatalogoIncluido(contexto: Context): Catalogo = withContext(Dispatchers.IO) {
-    leerCatalogo(contexto.assets.open("catalogo.json").bufferedReader().use { it.readText() })
 }

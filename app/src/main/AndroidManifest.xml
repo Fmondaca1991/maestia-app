@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
+        android:name=".MaestriaApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/reglas_respaldo"
         android:fullBackupContent="@xml/reglas_respaldo_antiguas"

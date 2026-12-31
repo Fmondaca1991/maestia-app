@@ -14,8 +14,9 @@ Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataf
 
 ## Estructura
 
-- `nucleo/`: Kotlin puro, sin Android. Reglas de cálculo, estados y lectura del catálogo. Todo cambio aquí lleva prueba.
-- `app/`: Compose y Material 3. La compilación copia `catalogo.json` de la raíz a la APK; no lo dupliques a mano.
+- `nucleo/`: Kotlin puro, sin Android. Reglas de cálculo, estados, catálogo, filtros, deshacer y formato de respaldo. Todo cambio aquí lleva prueba.
+- `app/`: Compose y Material 3. `datos/` tiene la base Room y el repositorio; `ui/`, las pantallas. La compilación copia `catalogo.json` de la raíz a la APK; no lo dupliques a mano.
+- `ejemplos/carga-inicial.json`: datos ficticios para importar. Una prueba revisa que se reconozca completo.
 - `generar_catalogo.py`: genera `catalogo.json`. No edites el JSON a mano.
 
 ## Reglas
@@ -37,4 +38,7 @@ Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataf
 
 ## Cuidado con
 
-- Chroma, Pride y Wrath tienen dos piezas con el mismo nombre: el nombre de la pieza no basta para identificarla dentro del objeto.
+- Las piezas se guardan por id de objeto y nombre de pieza, nunca por posición. Por eso `leerCatalogo` rechaza un objeto con dos piezas del mismo nombre. Una pieza prestada dice de quién es, como "Neurópticas de Volt" en Chroma.
+- Todo cambio de datos pasa por `Repositorio.modificar`: una transacción que además guarda cómo deshacerlo.
+- Si cambian las tablas, sube la versión de `BaseDatos`, escribe la migración y sube el esquema nuevo de `app/schemas/`. Nunca uses migración destructiva.
+- El progreso de un id que no está en el catálogo se conserva y se exporta.

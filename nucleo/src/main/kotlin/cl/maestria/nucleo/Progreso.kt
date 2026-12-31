@@ -1,13 +1,18 @@
 package cl.maestria.nucleo
 
+import kotlinx.serialization.Serializable
+
 /**
  * Lo que el usuario lleva de un objeto. [tengo] y [rangoAlcanzado] son independientes:
  * vender un objeto cambia el primero y nunca el segundo.
+ *
+ * @property piezas cantidad que tengo de cada pieza, por nombre de pieza.
  */
+@Serializable
 data class Progreso(
     val tengo: Boolean = false,
     val rangoAlcanzado: Int = 0,
-    val tienePiezas: Boolean = false,
+    val piezas: Map<String, Int> = emptyMap(),
 )
 
 enum class Estado { FALTA, EN_PIEZAS, LISTO_PARA_SUBIR, MASTERIZADO }
@@ -20,9 +25,13 @@ fun Objeto.puntosGanados(progreso: Progreso): Long =
 
 fun Objeto.puntosPendientes(progreso: Progreso): Long = puntosMaximos - puntosGanados(progreso)
 
+/** Cuántas unidades tengo de [pieza], sin contar las que sobran. */
+fun cantidadDe(pieza: Pieza, progreso: Progreso): Int =
+    (progreso.piezas[pieza.nombre] ?: 0).coerceIn(0, pieza.cantidad)
+
 fun Objeto.estado(progreso: Progreso): Estado = when {
     progreso.rangoAlcanzado >= rangoMax -> Estado.MASTERIZADO
     progreso.tengo -> Estado.LISTO_PARA_SUBIR
-    progreso.tienePiezas -> Estado.EN_PIEZAS
+    piezas.any { cantidadDe(it, progreso) > 0 } -> Estado.EN_PIEZAS
     else -> Estado.FALTA
 }

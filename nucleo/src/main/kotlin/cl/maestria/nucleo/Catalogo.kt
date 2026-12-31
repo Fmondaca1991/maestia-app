@@ -26,7 +26,10 @@ data class Objeto(
     val piezas: List<Pieza>,
 )
 
-/** [objetoId] apunta a otro objeto del catálogo cuando la pieza es un arma completa. */
+/**
+ * [nombre] identifica a la pieza dentro de su objeto, así que ahí no se puede repetir.
+ * [objetoId] apunta a otro objeto del catálogo cuando la pieza es un arma completa.
+ */
 @Serializable
 data class Pieza(
     val nombre: String,
@@ -58,6 +61,9 @@ fun leerCatalogo(texto: String): Catalogo {
             throw CatalogoInvalido("Puntos o rango máximo inválidos en ${objeto.nombre}")
         }
         if (objeto.piezas.any { it.cantidad <= 0 }) throw CatalogoInvalido("Cantidad inválida en ${objeto.nombre}")
+        if (objeto.piezas.distinctBy { normalizar(it.nombre) }.size != objeto.piezas.size) {
+            throw CatalogoInvalido("Piezas con el mismo nombre en ${objeto.nombre}")
+        }
     }
     return catalogo
 }

@@ -1,0 +1,14 @@
+{
+ "formato": 1,
+ "puntosExtra": 1500,
+ "puntosTotales": null,
+ "masterizados": ["Rhino", "Volt", "Braton Prime", "Skana", "Lato"],
+ "enProgreso": [
+  {"nombre": "Kuva Bramma", "rango": 30},
+  {"nombre": "Lex", "rango": 12}
+ ],
+ "piezas": [
+  {"nombre": "Rhino Prime", "tengo": [{"pieza": "Chasis", "cantidad": 1}]},
+  {"nombre": "Chroma", "tengo": [{"pieza": "Neurópticas de Volt", "cantidad": 1}]}
+ ]
+}

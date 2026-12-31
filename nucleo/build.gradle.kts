@@ -20,9 +20,11 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// Las pruebas también validan el catálogo real del repositorio.
+// Las pruebas también validan el catálogo y el ejemplo reales del repositorio.
 val catalogoReal = rootProject.layout.projectDirectory.file("catalogo.json")
+val ejemplo = rootProject.layout.projectDirectory.file("ejemplos/carga-inicial.json")
 tasks.test {
-    inputs.file(catalogoReal).withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(catalogoReal, ejemplo).withPathSensitivity(PathSensitivity.NONE)
     systemProperty("catalogo", catalogoReal.asFile.path)
+    systemProperty("ejemplo", ejemplo.asFile.path)
 }

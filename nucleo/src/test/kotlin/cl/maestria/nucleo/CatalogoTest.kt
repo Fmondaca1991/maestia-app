@@ -1,6 +1,10 @@
 package cl.maestria.nucleo
 
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -39,6 +43,30 @@ class CatalogoTest {
         rechaza(catalogoJson(objetoJson(id = " ")))
         rechaza(catalogoJson(objetoJson(puntos = 0)))
         rechaza(catalogoJson(objetoJson(cantidad = 0)))
+        val plano = """{"nombre":"Plano","cantidad":1,"donde":"Mercado"}"""
+        rechaza(bueno.replace(plano, "$plano,${plano.replace("Plano", "PLANO")}"))
+    }
+
+    @Test
+    fun `ningun objeto del repositorio repite el nombre de una pieza`() {
+        // Se lee el JSON directo para nombrar los objetos con problemas, en vez de solo rechazar el catálogo.
+        val objetos = Json.parseToJsonElement(File(System.getProperty("catalogo")).readText())
+            .jsonObject.getValue("objetos").jsonArray.map { it.jsonObject }
+        val conRepetidas = objetos.filter { objeto ->
+            val nombres = objeto.getValue("piezas").jsonArray
+                .map { normalizar(it.jsonObject.getValue("nombre").jsonPrimitive.content) }
+            nombres.toSet().size != nombres.size
+        }
+        assertEquals(emptyList<String>(), conRepetidas.map { it.getValue("nombre").jsonPrimitive.content })
+    }
+
+    @Test
+    fun `las piezas prestadas dicen de quien son`() {
+        val porNombre = leerCatalogo(File(System.getProperty("catalogo")).readText()).objetos.associateBy { it.nombre }
+        fun piezas(nombre: String) = porNombre.getValue(nombre).piezas.map { it.nombre }
+        assertTrue(piezas("Chroma").containsAll(listOf("Neurópticas", "Neurópticas de Volt")))
+        assertTrue(piezas("Pride").containsAll(listOf("Hoja", "Hoja de Wrath")))
+        assertTrue(piezas("Wrath").containsAll(listOf("Hoja", "Hoja de Pride")))
     }
 
     @Test

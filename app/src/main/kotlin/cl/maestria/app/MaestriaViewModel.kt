@@ -1,0 +1,218 @@
+package cl.maestria.app
+
+import android.app.Application
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cl.maestria.app.datos.Guardado
+import cl.maestria.app.datos.UltimoCambio
+import cl.maestria.nucleo.Catalogo
+import cl.maestria.nucleo.CatalogoInvalido
+import cl.maestria.nucleo.DatosUsuario
+import cl.maestria.nucleo.Estado
+import cl.maestria.nucleo.Importacion
+import cl.maestria.nucleo.ModoImportacion
+import cl.maestria.nucleo.Objeto
+import cl.maestria.nucleo.PUNTOS_EXTRA_MAX
+import cl.maestria.nucleo.Pieza
+import cl.maestria.nucleo.Progreso
+import cl.maestria.nucleo.RespaldoInvalido
+import cl.maestria.nucleo.Resumen
+import cl.maestria.nucleo.aplicar
+import cl.maestria.nucleo.calcularResumen
+import cl.maestria.nucleo.estado
+import cl.maestria.nucleo.exportarRespaldo
+import cl.maestria.nucleo.leerCatalogo
+import cl.maestria.nucleo.leerRespaldo
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val TAMANO_MAXIMO = 5 * 1024 * 1024
+
+data class ObjetoConProgreso(val objeto: Objeto, val progreso: Progreso, val estado: Estado)
+
+sealed interface EstadoApp {
+    data object Cargando : EstadoApp
+    data object Fallo : EstadoApp
+    data class Listo(
+        val catalogo: Catalogo,
+        val datos: DatosUsuario,
+        val resumen: Resumen,
+        val objetos: List<ObjetoConProgreso>,
+        val ultimoCambio: UltimoCambio?,
+    ) : EstadoApp {
+        val porId: Map<String, ObjetoConProgreso> = objetos.associateBy { it.objeto.id }
+    }
+}
+
+/** Aviso breve al pie. Si trae [cambio], ofrece deshacerlo. */
+data class Aviso(val texto: String, val cambio: UltimoCambio? = null)
+
+class MaestriaViewModel(application: Application) : AndroidViewModel(application) {
+    private val app: MaestriaApp = getApplication()
+    private val repositorio = app.repositorio
+
+    val estado: StateFlow<EstadoApp> = flow {
+        val catalogo = try {
+            leerCatalogo(app.assets.open("catalogo.json").bufferedReader().use { it.readText() })
+        } catch (_: CatalogoInvalido) {
+            null
+        } catch (_: IOException) {
+            null
+        }
+        if (catalogo == null) emit(EstadoApp.Fallo) else emitAll(repositorio.guardado.map { armar(catalogo, it) })
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoApp.Cargando)
+
+    private val canalAvisos = Channel<Aviso>(Channel.BUFFERED)
+    val avisos: Flow<Aviso> = canalAvisos.receiveAsFlow()
+
+    private val _importacion = MutableStateFlow<Importacion?>(null)
+
+    /** Archivo leído que espera confirmación. */
+    val importacion: StateFlow<Importacion?> = _importacion.asStateFlow()
+
+    fun cambiarTengo(objeto: Objeto, tengo: Boolean) {
+        val texto = if (tengo) R.string.cambio_lo_tengo else R.string.cambio_no_lo_tengo
+        cambiarProgreso(objeto, app.getString(texto, objeto.nombre)) { it.copy(tengo = tengo) }
+    }
+
+    fun cambiarRango(objeto: Objeto, rango: Int) {
+        val valido = rango.coerceIn(0, objeto.rangoMax)
+        cambiarProgreso(objeto, app.getString(R.string.cambio_rango, objeto.nombre, valido)) { it.copy(rangoAlcanzado = valido) }
+    }
+
+    fun masterizar(objeto: Objeto) {
+        cambiarProgreso(objeto, app.getString(R.string.cambio_masterizado, objeto.nombre)) {
+            it.copy(rangoAlcanzado = maxOf(it.rangoAlcanzado, objeto.rangoMax))
+        }
+    }
+
+    fun cambiarPieza(objeto: Objeto, pieza: Pieza, cantidad: Int) {
+        val valida = cantidad.coerceIn(0, pieza.cantidad)
+        val texto = app.getString(R.string.cambio_pieza, objeto.nombre, pieza.nombre, valida, pieza.cantidad)
+        cambiarProgreso(objeto, texto) { it.copy(piezas = it.piezas + (pieza.nombre to valida)) }
+    }
+
+    fun cambiarPuntosExtra(puntos: Long) {
+        val validos = puntos.coerceIn(0, PUNTOS_EXTRA_MAX)
+        modificar(app.getString(R.string.cambio_puntos_extra, formatear(validos))) { it.copy(puntosExtra = validos) }
+    }
+
+    fun deshacer(cambio: UltimoCambio) {
+        viewModelScope.launch {
+            val deshecho = repositorio.deshacer(cambio.id)
+            if (deshecho != null) canalAvisos.send(Aviso(app.getString(R.string.deshecho, deshecho.descripcion)))
+        }
+    }
+
+    fun abrirArchivo(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                prepararImportacion(withContext(Dispatchers.IO) { leerTexto(uri) })
+            } catch (_: IOException) {
+                avisar(R.string.error_abrir_archivo)
+            } catch (_: SecurityException) {
+                avisar(R.string.error_abrir_archivo)
+            }
+        }
+    }
+
+    suspend fun prepararImportacion(texto: String) {
+        val listo = estado.value as? EstadoApp.Listo ?: return avisar(R.string.cargando)
+        try {
+            _importacion.value = withContext(Dispatchers.Default) { leerRespaldo(texto, listo.catalogo.objetos) }
+        } catch (e: RespaldoInvalido) {
+            canalAvisos.send(Aviso(app.getString(R.string.error_importar, e.message)))
+        }
+    }
+
+    fun cancelarImportacion() {
+        _importacion.value = null
+    }
+
+    fun confirmarImportacion(modo: ModoImportacion) {
+        val pendiente = _importacion.value ?: return
+        val listo = estado.value as? EstadoApp.Listo ?: return
+        _importacion.value = null
+        modificar(app.getString(R.string.cambio_importacion)) { pendiente.aplicar(it, modo, listo.catalogo.objetos).datos }
+    }
+
+    fun exportar(uri: Uri) {
+        val listo = estado.value as? EstadoApp.Listo ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val texto = exportarRespaldo(repositorio.leer().datos, listo.catalogo.objetos)
+                    val salida = app.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Sin acceso al archivo")
+                    salida.use { it.write(texto.encodeToByteArray()) }
+                }
+                avisar(R.string.respaldo_guardado)
+            } catch (_: IOException) {
+                avisar(R.string.error_exportar)
+            } catch (_: SecurityException) {
+                avisar(R.string.error_exportar)
+            }
+        }
+    }
+
+    private fun cambiarProgreso(objeto: Objeto, descripcion: String, transformar: (Progreso) -> Progreso) {
+        modificar(descripcion) { it.con(objeto.id, transformar(it.progreso(objeto.id))) }
+    }
+
+    private fun modificar(descripcion: String, transformar: (DatosUsuario) -> DatosUsuario) {
+        viewModelScope.launch {
+            val cambio = repositorio.modificar(descripcion, transformar)
+            canalAvisos.send(if (cambio != null) Aviso(descripcion, cambio) else Aviso(app.getString(R.string.sin_cambios)))
+        }
+    }
+
+    private suspend fun avisar(@StringRes texto: Int) = canalAvisos.send(Aviso(app.getString(texto)))
+
+    private fun leerTexto(uri: Uri): String {
+        val entrada = app.contentResolver.openInputStream(uri) ?: throw IOException("Sin acceso al archivo")
+        return entrada.use { leerConTope(it) }.decodeToString()
+    }
+}
+
+private fun armar(catalogo: Catalogo, guardado: Guardado): EstadoApp.Listo {
+    val datos = guardado.datos
+    return EstadoApp.Listo(
+        catalogo = catalogo,
+        datos = datos,
+        resumen = calcularResumen(catalogo.objetos, datos.progresos, datos.puntosExtra),
+        objetos = catalogo.objetos.map {
+            val progreso = datos.progreso(it.id)
+            ObjetoConProgreso(it, progreso, it.estado(progreso))
+        },
+        ultimoCambio = guardado.ultimoCambio,
+    )
+}
+
+/** Evita agotar la memoria si por error se elige un archivo enorme. */
+private fun leerConTope(entrada: InputStream): ByteArray {
+    val salida = ByteArrayOutputStream()
+    val tramo = ByteArray(16 * 1024)
+    while (true) {
+        val leidos = entrada.read(tramo)
+        if (leidos < 0) return salida.toByteArray()
+        salida.write(tramo, 0, leidos)
+        if (salida.size() > TAMANO_MAXIMO) throw IOException("Archivo demasiado grande")
+    }
+}

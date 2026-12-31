@@ -10,14 +10,14 @@ class ProgresoTest {
     @Test
     fun `los cuatro estados`() {
         assertEquals(Estado.FALTA, arma.estado(Progreso()))
-        assertEquals(Estado.EN_PIEZAS, arma.estado(Progreso(tienePiezas = true)))
+        assertEquals(Estado.EN_PIEZAS, arma.estado(Progreso(piezas = mapOf("Plano" to 1))))
         assertEquals(Estado.LISTO_PARA_SUBIR, arma.estado(Progreso(tengo = true, rangoAlcanzado = 29)))
         assertEquals(Estado.MASTERIZADO, arma.estado(Progreso(tengo = true, rangoAlcanzado = 30)))
     }
 
     @Test
     fun `tener el objeto pesa mas que tener piezas sueltas`() {
-        assertEquals(Estado.LISTO_PARA_SUBIR, arma.estado(Progreso(tengo = true, tienePiezas = true)))
+        assertEquals(Estado.LISTO_PARA_SUBIR, arma.estado(Progreso(tengo = true, piezas = mapOf("Plano" to 1))))
     }
 
     @Test
@@ -44,5 +44,15 @@ class ProgresoTest {
         val vendidoAMedias = Progreso(tengo = false, rangoAlcanzado = 12)
         assertEquals(Estado.FALTA, arma.estado(vendidoAMedias))
         assertEquals(1_200L, arma.puntosGanados(vendidoAMedias))
+    }
+
+    @Test
+    fun `una pieza que ya no esta en el catalogo no cambia el estado`() {
+        assertEquals(Estado.FALTA, arma.estado(Progreso(piezas = mapOf("Pieza antigua" to 1))))
+    }
+
+    @Test
+    fun `las piezas que sobran no se cuentan`() {
+        assertEquals(1, cantidadDe(arma.piezas.single(), Progreso(piezas = mapOf("Plano" to 5))))
     }
 }
