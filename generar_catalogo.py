@@ -16,6 +16,7 @@ C={c['uniqueName']:c for c in L('Components')}
 S='Warframes Primary Secondary Melee Arch-Gun Arch-Melee Archwing Sentinels SentinelWeapons Pets Misc'.split()
 A=[(s,x) for s in S for x in L(s) if x.get('masterable')]
 N={x['uniqueName']:x['name'] for _,x in A}
+ITEM={x['name']:(s,x) for s,x in A}
 rel={}
 for r in L('Relics'):
     base=' '.join(r['name'].split()[:2]); rel[base]=rel.get(base,False) or (bool(r.get('locations')) and not r.get('vaulted'))
@@ -111,13 +112,17 @@ for s,x in A:
             nm=k['name'] if k else re.sub(r'(Thano|Necro)mechPart|Item$|Thanotech(ArchGun|GrenadeLauncher)','',u2)
             nm={'WeaponPod':'Módulo de arma'}.get(nm,nm)
             p=P.get(nm,nm)
+            # Pieza de otro objeto, como las Neuropticas de Volt que pide Chroma
+            m=re.search(r'component of the (.+?)(?: Warframe)?\.$',(k or {}).get('description') or '')
+            otro=ITEM.get(m[1]) if m and m[1]!=n else None
+            if otro: p+=' de '+m[1]
             if nm not in P: unk[nm]+=1
             w=psrc(k) if k else None
             if not w:
                 if nm=='Blueprint' and fb=='Ver en la wiki' or (nm=='Blueprint' and x.get('bpCost') and fb!='Dojo del clan'):
                     w=('Dojo del clan' if clan else 'Mercado, '+format(x['bpCost'],',').replace(',','.')+' cr') if x.get('bpCost') else ('Dojo del clan' if clan else fb)
                     mk[('D ' if clan else 'M ' if x.get('bpCost') else 'W ')+n]+=1
-                else: w=fb
+                else: w=fallback(*otro) if otro else fb
         if q>1: p+=' x'+str(q)
         ps.append((p,w))
     ps.sort(key=lambda a:a[0]!='Plano')

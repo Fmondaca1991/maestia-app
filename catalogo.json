@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "fecha": "2026-12-31",
  "fuente": "@wfcd/items 1.1276.76",
  "objetos": [
@@ -226,9 +226,9 @@
      "donde": "Simaris (tras Pluto, unión)"
     },
     {
-     "nombre": "Neurópticas",
+     "nombre": "Neurópticas de Volt",
      "cantidad": 1,
-     "donde": "Ver en la wiki"
+     "donde": "Dojo del clan"
     }
    ]
   },
@@ -14435,7 +14435,7 @@
      "donde": "The Kuva Wytch, Urano (escaramuza)"
     },
     {
-     "nombre": "Hoja",
+     "nombre": "Hoja de Wrath",
      "cantidad": 1,
      "donde": "Scoria's Angel, Urano (escaramuza)"
     }
@@ -16121,7 +16121,7 @@
      "donde": "Scoria's Angel, Urano (escaramuza)"
     },
     {
-     "nombre": "Hoja",
+     "nombre": "Hoja de Pride",
      "cantidad": 1,
      "donde": "The Kuva Wytch, Urano (escaramuza)"
     }
