@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diseño propio: tres peldaños que suben, como los rangos. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#7FB8AD"
+        android:pathData="M34,62h11v12h-11z" />
+    <path
+        android:fillColor="#B9D8C2"
+        android:pathData="M48.5,49h11v25h-11z" />
+    <path
+        android:fillColor="#F2C46D"
+        android:pathData="M63,36h11v38h-11z" />
+</vector>
