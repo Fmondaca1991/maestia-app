@@ -1,14 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_nombre">Maestría</string>
+
+    <!-- General -->
+    <string name="cargando">Cargando…</string>
+    <string name="error_catalogo">No se pudo leer el catálogo incluido en la app.</string>
+    <string name="volver">Volver</string>
+    <string name="deshacer">Deshacer</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="guardar">Guardar</string>
+    <string name="sin_cambios">No había nada que cambiar</string>
+    <string name="deshecho">Deshecho: %1$s</string>
+
+    <!-- Navegación -->
+    <string name="nav_resumen">Resumen</string>
+    <string name="nav_listos">Listos</string>
+    <string name="nav_piezas">Piezas</string>
+    <string name="nav_faltan">Faltan</string>
+    <string name="ajustes">Ajustes</string>
+    <string name="titulo_listos">Listos para subir</string>
+
+    <!-- Descripción de cada cambio, para el aviso y para deshacer -->
+    <string name="cambio_lo_tengo">%1$s: lo tengo</string>
+    <string name="cambio_no_lo_tengo">%1$s: ya no lo tengo</string>
+    <string name="cambio_rango">%1$s: rango %2$d</string>
+    <string name="cambio_masterizado">%1$s: masterizado</string>
+    <string name="cambio_pieza">%1$s: %2$s %3$d de %4$d</string>
+    <string name="cambio_puntos_extra">Puntos extra: %1$s</string>
+    <string name="cambio_importacion">Importación aplicada</string>
+
+    <!-- Objetos -->
+    <string name="estado_falta">Falta</string>
+    <string name="estado_en_piezas">En piezas</string>
+    <string name="estado_listo">Listo para subir</string>
+    <string name="estado_masterizado">Masterizado</string>
+    <string name="puntos">%1$s puntos</string>
+    <string name="puntos_pendientes">Le quedan %1$s puntos</string>
+    <string name="rango_de">Rango %1$d de %2$d</string>
+    <string name="rango_corto">%1$d / %2$d</string>
+    <string name="maestria_requerida">Pide maestría %1$d</string>
+    <string name="marcar_masterizado">Marcar como masterizado</string>
+    <string name="masterizar_nombre">Marcar %1$s como masterizado</string>
+    <string name="cambiar_rango">Cambiar rango</string>
+    <string name="cambiar_rango_nombre">Cambiar el rango de %1$s, ahora %2$d de %3$d</string>
+    <string name="lo_tengo">Lo tengo</string>
+    <string name="lo_tengo_nombre">Marcar que tengo %1$s</string>
+    <string name="subir_uno">Subir uno</string>
+    <string name="bajar_uno">Bajar uno</string>
+
+    <!-- Resumen -->
     <string name="rango_de_maestria">Rango de maestría</string>
     <string name="puntos_totales">%1$s puntos en total</string>
     <string name="puntos_para_siguiente">Faltan %1$s puntos para el rango %2$s</string>
-    <string name="cargando_catalogo">Cargando catálogo…</string>
-    <string name="error_catalogo">No se pudo leer el catálogo incluido en la app.</string>
-    <plurals name="objetos_en_catalogo">
-        <item quantity="one">%1$s objeto en el catálogo</item>
-        <item quantity="many">%1$s de objetos en el catálogo</item>
-        <item quantity="other">%1$s objetos en el catálogo</item>
+    <string name="barra_descripcion">Avance hacia el rango %1$s: %2$d %% ganado, %3$d %% si subes todo tu equipo</string>
+    <string name="leyenda_ganado">Ganado</string>
+    <string name="leyenda_equipo">Sumaría tu equipo</string>
+    <string name="para_llegar_a">Para llegar al rango %1$s</string>
+    <plurals name="objetos_bastan">
+        <item quantity="one">Te falta subir %1$d objeto al máximo:</item>
+        <item quantity="many">Te falta subir %1$d de objetos al máximo:</item>
+        <item quantity="other">Te falta subir %1$d objetos al máximo:</item>
     </plurals>
+    <plurals name="objetos_no_alcanzan">
+        <item quantity="one">Con el objeto que tienes por subir no alcanza.</item>
+        <item quantity="many">Con los %1$d de objetos que tienes por subir no alcanza.</item>
+        <item quantity="other">Con los %1$d objetos que tienes por subir no alcanza.</item>
+    </plurals>
+    <plurals name="armas_adicionales">
+        <item quantity="one">Te falta además %1$d arma de 3.000 puntos.</item>
+        <item quantity="many">Te faltan además %1$d de armas de 3.000 puntos.</item>
+        <item quantity="other">Te faltan además %1$d armas de 3.000 puntos.</item>
+    </plurals>
+    <plurals name="armas_sin_inventario">
+        <item quantity="one">Te falta %1$d arma de 3.000 puntos.</item>
+        <item quantity="many">Te faltan %1$d de armas de 3.000 puntos.</item>
+        <item quantity="other">Te faltan %1$d armas de 3.000 puntos.</item>
+    </plurals>
+    <plurals name="y_mas">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="many">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
+    <string name="ver_listos">Ver listos para subir</string>
+    <string name="subiendo_todo">Subiendo todo lo que tienes</string>
+    <string name="llegarias_a">Llegarías al rango %1$s, con %2$s puntos.</string>
+    <string name="nada_por_subir">No tienes objetos por subir.</string>
+    <string name="inicio_titulo">Parte por tu inventario</string>
+    <string name="inicio_texto">Marca lo que tienes en Faltan, o importa un archivo desde Ajustes. El rango se calcula solo.</string>
+    <string name="ir_a_faltan">Ir a Faltan</string>
+    <string name="ir_a_ajustes">Ir a Ajustes</string>
+
+    <!-- Listas -->
+    <string name="vacio_listos">No tienes nada por subir. Cuando marques un objeto como tuyo, aparecerá aquí hasta que lo masterices.</string>
+    <string name="vacio_piezas">No tienes objetos a medio armar. Marca sus piezas desde el detalle de cada objeto.</string>
+    <string name="vacio_faltan">Nada coincide con esta búsqueda y estos filtros.</string>
+    <string name="tengo_piezas">Tengo: %1$s</string>
+    <string name="falta_pieza">Falta %1$s</string>
+    <string name="cantidad_por">%1$s ×%2$d</string>
+
+    <!-- Faltan -->
+    <string name="buscar">Buscar por nombre</string>
+    <string name="borrar_busqueda">Borrar búsqueda</string>
+    <string name="filtro_grupo">Todos los grupos</string>
+    <string name="filtro_prime">Prime y no prime</string>
+    <string name="solo_prime">Solo prime</string>
+    <string name="sin_prime">Sin prime</string>
+    <string name="filtro_maestria">Cualquier maestría</string>
+    <string name="maestria_hasta">Maestría hasta %1$d</string>
+    <string name="maestria_mi_rango">Hasta mi rango (%1$s)</string>
+    <string name="no_obtenibles">Incluir no obtenibles</string>
+    <string name="grupo_con_cantidad">%1$s (%2$s)</string>
+    <string name="en_otras_listas">En otras listas</string>
+
+    <!-- Detalle -->
+    <string name="no_obtenible">Ya no se puede obtener</string>
+    <string name="vender_nota">Si lo vendes, conservas la maestría ganada.</string>
+    <string name="piezas_titulo">Piezas</string>
+    <string name="cantidad_de">%1$d de %2$d</string>
+    <string name="ver_arma">Ver %1$s</string>
+    <string name="ver_en_wiki">Ver en la wiki</string>
+    <string name="wiki_nota">El catálogo no sabe dónde se consigue alguna pieza. Revísalo en la wiki.</string>
+    <string name="sin_navegador">No hay una app para abrir la wiki</string>
+    <string name="objeto_no_encontrado">Este objeto ya no está en el catálogo.</string>
+
+    <!-- Ajustes -->
+    <string name="puntos_extra">Puntos extra</string>
+    <string name="puntos_extra_nota">Suma aquí lo que no viene de objetos: mapa estelar, uniones, Camino de Acero e intrínsecos.</string>
+    <string name="puntos_extra_error">Escribe un número entre 0 y %1$s</string>
+    <string name="respaldo_titulo">Importar y exportar</string>
+    <string name="respaldo_nota">El respaldo guarda todo tu progreso en un archivo que puedes importar en otro teléfono.</string>
+    <string name="importar">Importar archivo</string>
+    <string name="exportar">Exportar respaldo</string>
+    <string name="respaldo_guardado">Respaldo guardado</string>
+    <string name="error_exportar">No se pudo guardar el respaldo. Intenta en otra carpeta.</string>
+    <string name="error_abrir_archivo">No se pudo abrir el archivo</string>
+    <string name="error_importar">No se importó nada. %1$s</string>
+    <string name="catalogo_titulo">Catálogo</string>
+    <string name="catalogo_version">Versión %1$d, del %2$s</string>
+    <plurals name="objetos_en_catalogo">
+        <item quantity="one">%1$s objeto</item>
+        <item quantity="many">%1$s de objetos</item>
+        <item quantity="other">%1$s objetos</item>
+    </plurals>
+    <string name="app_titulo">Versión de la app</string>
+
+    <!-- Importación -->
+    <string name="importar_titulo">Revisar importación</string>
+    <plurals name="reconocidos">
+        <item quantity="one">Se reconoció %1$d objeto.</item>
+        <item quantity="many">Se reconocieron %1$d de objetos.</item>
+        <item quantity="other">Se reconocieron %1$d objetos.</item>
+    </plurals>
+    <plurals name="fuera_de_catalogo">
+        <item quantity="one">%1$d objeto no está en este catálogo. Se guarda igual y contará cuando el catálogo lo incluya.</item>
+        <item quantity="many">%1$d de objetos no están en este catálogo. Se guardan igual y contarán cuando el catálogo los incluya.</item>
+        <item quantity="other">%1$d objetos no están en este catálogo. Se guardan igual y contarán cuando el catálogo los incluya.</item>
+    </plurals>
+    <plurals name="no_reconocidos">
+        <item quantity="one">No se reconoció %1$d y no se importará:</item>
+        <item quantity="many">No se reconocieron %1$d y no se importarán:</item>
+        <item quantity="other">No se reconocieron %1$d y no se importarán:</item>
+    </plurals>
+    <string name="combinar">Combinar</string>
+    <string name="combinar_nota">Suma el archivo a lo que ya tienes. No baja rangos ni quita nada.</string>
+    <string name="reemplazar">Reemplazar</string>
+    <string name="reemplazar_nota">Borra tu progreso actual y deja solo lo del archivo.</string>
+    <string name="rango_resultante">Rango resultante: %1$s</string>
+    <string name="detalle_resultante">%1$s puntos, de ellos %2$s extra</string>
+    <string name="total_descartado">El total de puntos del archivo es menor que los puntos de los objetos, así que no se usará.</string>
+    <string name="aplicar">Aplicar</string>
 </resources>

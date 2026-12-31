@@ -42,7 +42,7 @@ class ResumenTest {
             "arma" to sinSubir,
             "kuva" to Progreso(tengo = true, rangoAlcanzado = 30),
             "warframe" to Progreso(tengo = false, rangoAlcanzado = 5),
-            "otra" to Progreso(tienePiezas = true),
+            "otra" to Progreso(piezas = mapOf("Plano" to 1)),
         )
         val r = calcularResumen(todos, progresos, 0)
         assertEquals(4_000L, r.puntos)
