@@ -1,0 +1,14 @@
+# Compilación
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Firma y respaldos personales: nunca se suben
+*.jks
+*.keystore
+clave.txt
+respaldo*.json

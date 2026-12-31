@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_nombre">Maestría</string>
+    <string name="rango_de_maestria">Rango de maestría</string>
+    <string name="puntos_totales">%1$s puntos en total</string>
+    <string name="puntos_para_siguiente">Faltan %1$s puntos para el rango %2$s</string>
+    <string name="cargando_catalogo">Cargando catálogo…</string>
+    <string name="error_catalogo">No se pudo leer el catálogo incluido en la app.</string>
+    <plurals name="objetos_en_catalogo">
+        <item quantity="one">%1$s objeto en el catálogo</item>
+        <item quantity="many">%1$s de objetos en el catálogo</item>
+        <item quantity="other">%1$s objetos en el catálogo</item>
+    </plurals>
+</resources>
