@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,8 +18,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import cl.maestria.nucleo.DatosUsuario
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -137,6 +142,8 @@ class AppTest {
         esperar("Rango 0 de 30")
         regla.waitUntil(10_000) { regla.onAllNodes(hasText("Ver Lex · Falta")).fetchSemanticsNodes().isEmpty() }
         regla.onNodeWithText("Lex").assertIsDisplayed()
+        tocarIcono("Volver")
+        esperar("Ver Lex · Falta")
     }
 
     @Test
@@ -206,5 +213,39 @@ class AppTest {
         tocar("Reemplazar")
         tocar("Aplicar")
         esperarDatos { it == originales }
+    }
+
+    @Test
+    fun `el widget abre el detalle, con la app ya abierta y una sola vez`() {
+        esperar("0 puntos en total")
+        val objetos = (regla.activity.modelo.estado.value as EstadoApp.Listo).catalogo.objetos
+        val intent = MainActivity.intent(regla.activity, objetos.first { it.nombre == "Kuva Bramma" }.id)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(regla.activity, intent)
+        }
+        esperar("Rango 0 de 40")
+        regla.onNodeWithText("Kuva Bramma").assertIsDisplayed()
+        tocarIcono("Volver")
+        esperar("0 puntos en total")
+        regla.activityRule.scenario.recreate()
+        esperar("0 puntos en total")
+    }
+}
+
+/** El widget abre la app cerrada. */
+@RunWith(RobolectricTestRunner::class)
+class AbrirDesdeWidgetTest {
+    @get:Rule
+    val regla = createEmptyComposeRule()
+
+    @Test
+    fun `abre directo el detalle y volver lleva al resumen`() {
+        val app = ApplicationProvider.getApplicationContext<MaestriaApp>()
+        val id = runBlocking { app.catalogo()!!.objetos.first { it.nombre == "Kuva Bramma" }.id }
+        ActivityScenario.launch<MainActivity>(MainActivity.intent(app, id)).use {
+            regla.waitUntil(10_000) { regla.onAllNodes(hasText("Rango 0 de 40")).fetchSemanticsNodes().isNotEmpty() }
+            regla.onNodeWithContentDescription("Volver").performClick()
+            regla.waitUntil(10_000) { regla.onAllNodes(hasText("0 puntos en total")).fetchSemanticsNodes().isNotEmpty() }
+        }
     }
 }

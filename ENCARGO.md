@@ -70,13 +70,23 @@ Un objeto de rango 40 que está en 30 sigue sin masterizar y muestra los puntos 
 
 Toda acción que cambie datos se puede deshacer. El buscador ignora tildes y mayúsculas.
 
-## Widget
+## Widgets
 
-- Pequeño: rango actual, barra y objetos que faltan para el siguiente.
-- Mediano: agrega el rango proyectado y los 3 primeros objetos por subir.
-- Grande: lista desplazable de objetos por subir, con botón para marcar como masterizado y opción de deshacer.
-- Tocar un objeto abre su detalle. Se actualiza al cambiar datos en la app y también tras reiniciar el teléfono.
-- Tema claro y oscuro.
+Tres widgets, todos con tema claro y oscuro. Al cambiar un dato en la app, en el buscador o en un widget, se actualiza todo, y también tras reiniciar el teléfono.
+
+- **Mi rango**, redimensionable: rango actual, barra en dos tonos (lo ganado y lo que sumaría mi equipo), puntos y objetos que faltan para el siguiente rango, y rango proyectado si hay espacio.
+- **Por subir**, redimensionable: lista desplazable ordenada por puntos pendientes, con botón para marcar como masterizado y opción de deshacer. Al agregarlo se elige un grupo (todos, warframes, primarias, etc.) y puede haber varias copias con filtros distintos. Tocar un objeto abre su detalle.
+- **Buscador**: una barra de una fila. Al tocarla abre un buscador rápido a pantalla completa, con el teclado abierto y el cursor listo. Atrás vuelve a la pantalla de inicio.
+
+El buscador rápido:
+
+- Busca mientras escribo, sin distinguir tildes ni mayúsculas, por nombre del objeto, pieza o lugar donde se consigue.
+- Cada resultado muestra su estado y cuántas piezas tengo, por ejemplo 2/4.
+- Al tocarlo se despliega ahí mismo: piezas que tengo, piezas que faltan y dónde conseguir cada una.
+- Cada pieza se puede marcar como obtenida, con su cantidad si pide más de una, y deshacer.
+- Si completo todas las piezas, ofrece marcar el objeto como "Lo tengo".
+- Si busco por lugar, muestra primero las piezas que me faltan de ahí.
+- Con la búsqueda vacía, muestra los objetos en piezas más cerca de completarse.
 
 ## Carga inicial y respaldo
 
@@ -120,7 +130,7 @@ Trabaja en este orden, con un pull request por etapa, y espera mi visto bueno an
 
 1. Proyecto base, reglas de cálculo con pruebas, catálogo y workflow de pruebas.
 2. Base de datos, pantallas, importar y exportar.
-3. Widget.
+3. Widgets y buscador rápido.
 4. Actualización del catálogo, workflow de versión y README con instalación.
 
 En la primera etapa agrega un `CLAUDE.md` breve con los comandos y las reglas de este encargo. Si el SDK de Android no se puede instalar en tu entorno, dilo y usa GitHub Actions para compilar. No digas que algo compila o funciona si no lo comprobaste: indica qué probaste y qué debo probar yo en el teléfono.
@@ -132,5 +142,5 @@ En la primera etapa agrega un `CLAUDE.md` breve con los comandos y las reglas de
 - Exportar, reinstalar e importar deja todo igual.
 - La app funciona en modo avión.
 - Un catálogo nuevo agrega objetos sin tocar mi progreso, y uno dañado se rechaza.
-- El widget cambia al masterizar un objeto desde la app y desde el propio widget.
+- Los widgets cambian al masterizar un objeto desde la app y desde el propio widget.
 - Una versión nueva se instala sobre la anterior conservando los datos.
