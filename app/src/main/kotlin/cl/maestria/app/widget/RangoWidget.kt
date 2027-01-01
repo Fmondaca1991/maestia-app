@@ -29,9 +29,10 @@ import androidx.glance.layout.height
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import cl.maestria.app.R
-import cl.maestria.app.formatear
+import cl.maestria.app.nombreSiguiente
 import cl.maestria.nucleo.Resumen
 import cl.maestria.nucleo.etiquetaRango
+import cl.maestria.nucleo.legendario
 import kotlinx.coroutines.flow.first
 
 /** "Mi rango": rango, barra en dos tonos y lo que falta para el siguiente. */
@@ -48,7 +49,7 @@ class RangoWidget : GlanceAppWidget() {
     }
 
     companion object {
-        // Una sola fila de la pantalla de inicio. En la más angosta no cabe lo que falta.
+        // Una sola fila de la pantalla de inicio. En ninguna cabe cuántos objetos faltan.
         val MINIMO = DpSize(110.dp, 40.dp)
         val FILA = DpSize(200.dp, 40.dp)
         val PEQUENO = DpSize(110.dp, 90.dp)
@@ -68,59 +69,80 @@ private fun ContenidoRango(resumen: Resumen?) {
     val tamano = LocalSize.current
     if (resumen == null) return Marco { Texto(contexto.getString(R.string.error_catalogo), lineas = 3) }
 
+    val recursos = contexto.resources
+    val largo = recursos.getString(R.string.widget_avance, resumen.porcentaje, recursos.nombreSiguiente(resumen.rango))
     when {
         tamano.height < RangoWidget.PEQUENO.height && tamano.width < RangoWidget.FILA.width -> Marco(vertical = 4.dp) {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Rango(resumen, 18.sp)
+                RangoCorto(resumen, 18.sp)
                 Barra(resumen)
             }
         }
 
         tamano.height < RangoWidget.PEQUENO.height -> Marco(vertical = 4.dp) {
-            Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Rango(resumen, 20.sp)
-                Spacer(GlanceModifier.width(10.dp))
-                Column(GlanceModifier.defaultWeight()) {
-                    Barra(resumen)
-                    Texto(contexto.getString(R.string.widget_faltan_pts, formatear(resumen.puntosParaSiguiente)), tamano = 12.sp)
-                }
+            Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                RangoYAvance(resumen, 18.sp, largo, lineas = 1)
+                Barra(resumen)
             }
         }
 
         tamano.width >= RangoWidget.ANCHO.width -> Marco {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Rango(resumen, 24.sp)
-                    Spacer(GlanceModifier.defaultWeight())
-                    Proyeccion(resumen)
-                }
+                RangoYAvance(resumen, 24.sp, largo, lineas = 2)
                 Spacer(GlanceModifier.height(4.dp))
                 Barra(resumen)
                 Spacer(GlanceModifier.height(4.dp))
-                val puntos = contexto.getString(R.string.widget_faltan_puntos, formatear(resumen.puntosParaSiguiente))
-                Texto("$puntos · ${textoObjetos(contexto, resumen)}", tamano = 12.sp, lineas = 2)
+                Row(GlanceModifier.fillMaxWidth()) {
+                    Texto(textoObjetos(contexto, resumen), GlanceModifier.defaultWeight(), tamano = 12.sp, lineas = 2)
+                    Spacer(GlanceModifier.width(8.dp))
+                    Proyeccion(resumen)
+                }
             }
         }
 
         else -> Marco(horizontal = 10.dp, vertical = 6.dp) {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Rango(resumen, 22.sp)
+                RangoCorto(resumen, 22.sp)
                 Barra(resumen)
                 Spacer(GlanceModifier.height(2.dp))
-                Texto(contexto.getString(R.string.widget_faltan_pts, formatear(resumen.puntosParaSiguiente)), tamano = 12.sp)
-                Texto(textoObjetos(contexto, resumen), tamano = 12.sp)
+                Texto(textoObjetos(contexto, resumen), tamano = 12.sp, lineas = 2)
                 if (tamano.height >= RangoWidget.ALTO.height) Proyeccion(resumen)
             }
         }
     }
 }
 
+/** "30 + 76 %", para donde la frase completa no cabe. */
+@Composable
+private fun RangoCorto(resumen: Resumen, tamano: TextUnit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Texto(etiquetaRango(resumen.rango), tamano = tamano, color = GlanceTheme.colors.primary, peso = FontWeight.Bold)
+        Spacer(GlanceModifier.width(6.dp))
+        Texto(LocalContext.current.getString(R.string.widget_porcentaje, resumen.porcentaje), tamano = 14.sp)
+    }
+}
+
+/** Se lee de corrido: "Rango 30 + 76 % para Legendario 1". */
+@Composable
+private fun RangoYAvance(resumen: Resumen, tamano: TextUnit, avance: String, lineas: Int) {
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Rango(resumen, tamano)
+        Spacer(GlanceModifier.width(6.dp))
+        Texto(avance, GlanceModifier.defaultWeight(), tamano = 12.sp, lineas = lineas)
+    }
+}
+
 @Composable
 private fun Rango(resumen: Resumen, tamano: TextUnit) {
+    val legendario = legendario(resumen.rango)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Texto(LocalContext.current.getString(R.string.widget_rango), tamano = 12.sp, color = GlanceTheme.colors.onSurfaceVariant)
+        Texto(
+            LocalContext.current.getString(if (legendario != null) R.string.widget_legendario else R.string.widget_rango),
+            tamano = 12.sp,
+            color = GlanceTheme.colors.onSurfaceVariant,
+        )
         Spacer(GlanceModifier.width(6.dp))
-        Texto(etiquetaRango(resumen.rango), tamano = tamano, color = GlanceTheme.colors.primary, peso = FontWeight.Bold)
+        Texto("${legendario ?: resumen.rango}", tamano = tamano, color = GlanceTheme.colors.primary, peso = FontWeight.Bold)
     }
 }
 
@@ -136,7 +158,7 @@ private fun Barra(resumen: Resumen) {
             contexto.getString(
                 R.string.barra_descripcion,
                 etiquetaRango(resumen.rango + 1),
-                (resumen.avance * 100).toInt(),
+                resumen.porcentaje,
                 (resumen.avanceProyectado * 100).toInt(),
             ),
         )
@@ -151,7 +173,7 @@ private fun Proyeccion(resumen: Resumen) = Texto(
     color = GlanceTheme.colors.onSurfaceVariant,
 )
 
-/** Los puntos que faltan, dichos en objetos: los que tengo por subir y, si no alcanzan, armas de 3.000 puntos. */
+/** Cuántos objetos faltan para subir: los que tengo por subir y, si no alcanzan, armas de 3.000 puntos. */
 private fun textoObjetos(contexto: Context, resumen: Resumen): String {
     val (objetos, armas) = resumen.faltante
     val recursos = contexto.resources

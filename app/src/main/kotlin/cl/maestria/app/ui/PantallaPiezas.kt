@@ -20,19 +20,30 @@ import cl.maestria.app.EstadoApp
 import cl.maestria.app.ObjetoConProgreso
 import cl.maestria.app.R
 import cl.maestria.nucleo.Estado
+import cl.maestria.nucleo.FiltroLista
 import cl.maestria.nucleo.cantidadDe
 
 @Composable
-fun PantallaPiezas(estado: EstadoApp.Listo, alAbrir: (String) -> Unit) {
-    val lista = remember(estado.objetos) {
+fun PantallaPiezas(
+    estado: EstadoApp.Listo,
+    filtro: FiltroLista,
+    alFiltrar: (FiltroLista) -> Unit,
+    alAbrir: (String) -> Unit,
+) {
+    val enPiezas = remember(estado.objetos) {
         estado.objetos.filter { it.estado == Estado.EN_PIEZAS }.sortedBy { it.objeto.nombre }
     }
-    if (lista.isEmpty()) return ListaVacia(stringResource(R.string.vacio_piezas))
+    if (enPiezas.isEmpty()) return ListaVacia(stringResource(R.string.vacio_piezas))
 
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(lista, key = { it.objeto.id }) { item ->
-            FilaPiezas(item) { alAbrir(item.objeto.id) }
-            HorizontalDivider()
+    val lista = remember(enPiezas, filtro) { filtro.porPendientes(enPiezas) }
+    Column(Modifier.fillMaxSize()) {
+        FilaFiltros(filtro, lista, alFiltrar)
+        if (lista.visibles.isEmpty()) return@Column ListaVacia(stringResource(R.string.vacio_filtros))
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(lista.visibles, key = { it.objeto.id }) { item ->
+                FilaPiezas(item) { alAbrir(item.objeto.id) }
+                HorizontalDivider()
+            }
         }
     }
 }

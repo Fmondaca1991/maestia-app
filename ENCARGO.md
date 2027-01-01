@@ -70,11 +70,22 @@ Un objeto de rango 40 que está en 30 sigue sin masterizar y muestra los puntos 
 
 Toda acción que cambie datos se puede deshacer. El buscador ignora tildes y mayúsculas.
 
+## Porcentaje, filtros y dónde farmear
+
+- Resumen y "Mi rango" muestran el avance como "Rango 30 + 76 % para Legendario 1", redondeado hacia abajo y sin llegar a 100 % antes de subir. Los puntos exactos se ven al tocar el avance, en Resumen.
+- Listos, Piezas, Faltan y el buscador se filtran por tipo de equipamiento y por ubicación, con varios valores a la vez. Cada opción muestra su cantidad y la selección se recuerda.
+- "Dónde farmear" ordena las zonas por cuántos objetos pendientes distintos puedo avanzar ahí. Cuenta solo piezas que me faltan de objetos que no tengo ni he masterizado, y marca los que se completan con una sola.
+- Mercado y Dojo del clan no se recomiendan: van en "Comprar o investigar", debajo de las zonas para jugar. En Resumen tienen su propia línea, solo si hay pendientes.
+- Bóveda y eventos tampoco se recomiendan: van aparte, al final. Las reliquias son una sola recomendación, separada por era al abrirla.
+- Resumen muestra las 3 mejores zonas. Al marcar una pieza como obtenida, la app avisa si quedan más pendientes en esa zona.
+
+Cada pieza del catálogo trae `lugares`, una lista de `{zona, tipo, detalles}` que puede venir vacía. Tipos: mision, contrato, vendedor, reliquia, boveda, enemigo, dojo, evento y otro.
+
 ## Widgets
 
 Tres widgets, todos con tema claro y oscuro. Al cambiar un dato en la app, en el buscador o en un widget, se actualiza todo, y también tras reiniciar el teléfono.
 
-- **Mi rango**, redimensionable: rango actual, barra en dos tonos (lo ganado y lo que sumaría mi equipo), puntos y objetos que faltan para el siguiente rango, y rango proyectado si hay espacio.
+- **Mi rango**, redimensionable: rango actual, barra en dos tonos (lo ganado y lo que sumaría mi equipo), porcentaje hacia el siguiente rango ("Rango 30 + 76 % para Legendario 1"), objetos que faltan, y rango proyectado si hay espacio.
 - **Por subir**, redimensionable: lista desplazable ordenada por puntos pendientes, con botón para marcar como masterizado y opción de deshacer. Al agregarlo se elige un grupo (todos, warframes, primarias, etc.) y puede haber varias copias con filtros distintos. Tocar un objeto abre su detalle.
 - **Buscador**: una barra de una fila. Al tocarla abre un buscador rápido a pantalla completa, con el teclado abierto y el cursor listo. Atrás vuelve a la pantalla de inicio.
 

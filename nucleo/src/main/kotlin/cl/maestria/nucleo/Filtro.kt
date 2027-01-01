@@ -1,9 +1,8 @@
 package cl.maestria.nucleo
 
-/** Filtros de la pantalla Faltan. Un valor null no filtra. */
+/** Filtros propios de la pantalla Faltan, además de [FiltroLista]. Un valor null no filtra. */
 data class Filtro(
     val texto: String = "",
-    val grupo: String? = null,
     val prime: Boolean? = null,
     val maestriaMaxima: Int? = null,
     val incluirNoObtenibles: Boolean = false,
@@ -12,7 +11,6 @@ data class Filtro(
 
     fun acepta(objeto: Objeto): Boolean =
         (incluirNoObtenibles || objeto.obtenible) &&
-            (grupo == null || objeto.grupo == grupo) &&
             (prime == null || objeto.prime == prime) &&
             (maestriaMaxima == null || objeto.maestriaRequerida <= maestriaMaxima) &&
             coincide(objeto)

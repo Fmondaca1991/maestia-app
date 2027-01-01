@@ -141,7 +141,7 @@ fun PantallaDetalle(
 }
 
 @Composable
-fun FilaPieza(pieza: Pieza, cantidad: Int, alCambiar: (Int) -> Unit) {
+fun FilaPieza(pieza: Pieza, cantidad: Int, donde: String = pieza.donde, alCambiar: (Int) -> Unit) {
     val completa = cantidad >= pieza.cantidad
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -156,7 +156,7 @@ fun FilaPieza(pieza: Pieza, cantidad: Int, alCambiar: (Int) -> Unit) {
             Checkbox(completa, onCheckedChange = null)
             Column {
                 Text(conCantidad(pieza.nombre, pieza.cantidad))
-                Text(pieza.donde, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(donde, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (pieza.cantidad > 1) {
