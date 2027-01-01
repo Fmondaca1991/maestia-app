@@ -3,6 +3,30 @@ package cl.maestria.nucleo
 /** Nombre de la recomendación que junta las reliquias de todas las eras. */
 const val ZONA_RELIQUIAS = "Reliquias"
 
+/** La tienda del juego. Viene como vendedor, igual que Cetus o Baro, pero ahí no se juega: se compra. */
+const val ZONA_MERCADO = "Mercado"
+
+/** Partes de "Dónde farmear", en el orden en que se muestran. */
+enum class SeccionZona {
+    /** Las que se recomiendan. */
+    JUGAR,
+
+    /** Mercado y dojo del clan. */
+    COMPRAR,
+
+    /** Bóveda y eventos: no se puede ir a buscar cuando uno quiera. */
+    NO_DISPONIBLE,
+    ;
+
+    companion object {
+        fun de(lugar: Lugar): SeccionZona = when {
+            lugar.tipo == TipoLugar.BOVEDA || lugar.tipo == TipoLugar.EVENTO -> NO_DISPONIBLE
+            lugar.tipo == TipoLugar.DOJO || lugar.zona == ZONA_MERCADO -> COMPRAR
+            else -> JUGAR
+        }
+    }
+}
+
 /** @property cantidad unidades que me faltan. */
 data class PiezaPorFarmear(val pieza: Pieza, val cantidad: Int, val detalles: List<String>)
 
@@ -12,17 +36,16 @@ data class ObjetoPorFarmear(val objeto: Objeto, val piezas: List<PiezaPorFarmear
 /**
  * Objetos pendientes que puedo avanzar en un mismo lugar.
  *
- * @property recomendable false para bóveda y eventos, que van aparte.
  * @property partes las eras, si son las reliquias; vacía en las demás zonas. Un objeto puede estar en varias.
  */
 data class ZonaDeFarmeo(
     val nombre: String,
-    val recomendable: Boolean,
+    val seccion: SeccionZona,
     val objetos: List<ObjetoPorFarmear>,
     val partes: List<ZonaDeFarmeo> = emptyList(),
 )
 
-/** Zonas donde falta algo, primero las recomendables y dentro de ellas las que avanzan más objetos distintos. */
+/** Zonas donde falta algo, por sección y dentro de cada una primero las que avanzan más objetos distintos. */
 fun calcularZonas(objetos: List<Objeto>, datos: DatosUsuario): List<ZonaDeFarmeo> {
     class Hallada(val objeto: Objeto, val pieza: PiezaPorFarmear, val lugar: Lugar)
 
@@ -43,14 +66,14 @@ fun calcularZonas(objetos: List<Objeto>, datos: DatosUsuario): List<ZonaDeFarmeo
     }.sortedWith(compareByDescending<ObjetoPorFarmear> { it.seCompleta }.thenBy { it.objeto.nombre })
 
     return halladas
-        .groupBy { (if (it.lugar.tipo == TipoLugar.RELIQUIA) ZONA_RELIQUIAS else it.lugar.zona) to it.lugar.tipo.recomendable }
+        .groupBy { (if (it.lugar.tipo == TipoLugar.RELIQUIA) ZONA_RELIQUIAS else it.lugar.zona) to SeccionZona.de(it.lugar) }
         .map { (clave, suyas) ->
-            val (nombre, recomendable) = clave
+            val (nombre, seccion) = clave
             val partes = suyas.filter { it.lugar.tipo == TipoLugar.RELIQUIA }.groupBy { it.lugar.zona }
-                .map { (era, deLaEra) -> ZonaDeFarmeo(era, recomendable, porFarmear(deLaEra)) }
-            ZonaDeFarmeo(nombre, recomendable, porFarmear(suyas), partes.sortedWith(mejorPrimero))
+                .map { (era, deLaEra) -> ZonaDeFarmeo(era, seccion, porFarmear(deLaEra)) }
+            ZonaDeFarmeo(nombre, seccion, porFarmear(suyas), partes.sortedWith(mejorPrimero))
         }
-        .sortedWith(compareByDescending<ZonaDeFarmeo> { it.recomendable }.then(mejorPrimero))
+        .sortedWith(compareBy<ZonaDeFarmeo> { it.seccion }.then(mejorPrimero))
 }
 
 private val mejorPrimero = compareByDescending<ZonaDeFarmeo> { it.objetos.size }
@@ -59,11 +82,11 @@ private val mejorPrimero = compareByDescending<ZonaDeFarmeo> { it.objetos.size }
 
 /**
  * La zona que conviene avisar después de conseguir [pieza]: [preferida] si se marcó desde ahí y, si no,
- * la recomendable donde más queda por hacer. Es null si ya no queda nada.
+ * donde más queda por hacer, antes para jugar que para comprar. Es null si ya no queda nada.
  */
 fun zonaConMas(zonas: List<ZonaDeFarmeo>, pieza: Pieza, preferida: String? = null): ZonaDeFarmeo? {
     if (preferida != null) return zonas.find { it.nombre == preferida }
     val nombres = pieza.lugares.map { if (it.tipo == TipoLugar.RELIQUIA) ZONA_RELIQUIAS else it.zona }
     // Vienen ordenadas, así que la primera es la que tiene más.
-    return zonas.firstOrNull { it.recomendable && it.nombre in nombres }
+    return zonas.firstOrNull { it.seccion != SeccionZona.NO_DISPONIBLE && it.nombre in nombres }
 }

@@ -34,7 +34,27 @@ class FarmeoTest {
         val zonas = zonas()
         assertEquals(listOf("Cetus", "Venus", "Reliquias", "En bóveda", "Evento"), zonas.map { it.nombre })
         assertEquals(mapOf("Cetus" to 2, "Venus" to 2, "Reliquias" to 1, "En bóveda" to 1, "Evento" to 1), zonas.cuentas())
-        assertEquals(listOf(true, true, true, false, false), zonas.map { it.recomendable })
+        val jugar = SeccionZona.JUGAR
+        val no = SeccionZona.NO_DISPONIBLE
+        assertEquals(listOf(jugar, jugar, jugar, no, no), zonas.map { it.seccion })
+    }
+
+    @Test
+    fun `mercado y dojo van entre las zonas para jugar y las no disponibles`() {
+        val mercado = Lugar("Mercado", TipoLugar.VENDEDOR)
+        val dojo = Lugar("Dojo del clan", TipoLugar.DOJO)
+        val objetos = listOf(
+            con("E", pieza("Plano", mercado), pieza("Chasis", dojo)),
+            con("F", pieza("Plano", mercado), pieza("Chasis", boveda)),
+            con("G", pieza("Plano", mercado, Lugar("Cetus", TipoLugar.VENDEDOR))),
+        )
+        val zonas = calcularZonas(objetos, DatosUsuario())
+        assertEquals(listOf("Cetus", "Mercado", "Dojo del clan", "En bóveda"), zonas.map { it.nombre })
+        val comprar = SeccionZona.COMPRAR
+        assertEquals(listOf(SeccionZona.JUGAR, comprar, comprar, SeccionZona.NO_DISPONIBLE), zonas.map { it.seccion })
+        // El aviso prefiere dónde jugar, pero también sirve para lo que solo se compra.
+        assertEquals("Cetus", zonaConMas(zonas, objetos[2].piezas.single())?.nombre)
+        assertEquals("Mercado", zonaConMas(zonas, objetos[0].piezas.first())?.nombre)
     }
 
     @Test
@@ -119,9 +139,13 @@ class FarmeoTest {
             }
         }
         assertEquals(esperado.mapValues { it.value.size }, zonas.cuentas())
-        val recomendadas = zonas.takeWhile { it.recomendable }
-        assertTrue(zonas.drop(recomendadas.size).none { it.recomendable })
-        assertEquals(recomendadas.map { it.objetos.size }.sortedDescending(), recomendadas.map { it.objetos.size })
+        assertEquals(zonas.map { it.seccion }.sorted(), zonas.map { it.seccion })
+        for ((_, suyas) in zonas.groupBy { it.seccion }) {
+            assertEquals(suyas.map { it.objetos.size }.sortedDescending(), suyas.map { it.objetos.size })
+        }
+        val porSeccion = zonas.groupBy({ it.seccion }, { it.nombre })
+        assertEquals(setOf("Mercado", "Dojo del clan"), porSeccion.getValue(SeccionZona.COMPRAR).toSet())
+        assertEquals(setOf("En bóveda", "Evento", "Regalos de aniversario"), porSeccion.getValue(SeccionZona.NO_DISPONIBLE).toSet())
 
         repeat(20) { calcularZonas(objetos, datos) }
         val inicio = System.nanoTime()

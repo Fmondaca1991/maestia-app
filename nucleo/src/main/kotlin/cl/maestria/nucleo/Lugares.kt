@@ -16,10 +16,6 @@ enum class TipoLugar {
 
     /** También los tipos que agregue un catálogo futuro. */
     @SerialName("otro") OTRO,
-    ;
-
-    /** Lo de bóveda y eventos no se puede ir a buscar cuando uno quiera. */
-    val recomendable: Boolean get() = this != BOVEDA && this != EVENTO
 }
 
 /** Zona donde se consigue una pieza. [detalles] trae hasta tres misiones, contratos o reliquias, del más probable al menos. */

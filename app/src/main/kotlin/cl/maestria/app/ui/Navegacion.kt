@@ -26,10 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -55,7 +58,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object RutaFaltan
 @Serializable data object RutaFarmeo
 @Serializable data object RutaAjustes
-@Serializable data class RutaZona(val nombre: String, val recomendable: Boolean)
+@Serializable data class RutaZona(val nombre: String, val seccion: String)
 @Serializable data class RutaDetalle(val objetoId: String)
 
 private enum class Seccion(val ruta: Any, @param:StringRes val nombre: Int, @param:StringRes val titulo: Int, @param:DrawableRes val icono: Int) {
@@ -130,13 +133,16 @@ private fun Contenido(estado: EstadoApp.Listo, modelo: MaestriaViewModel) {
         },
         bottomBar = {
             if (seccion != null) {
+                val tamano = tamanoPestana()
                 NavigationBar {
                     for (opcion in Seccion.entries) {
                         NavigationBarItem(
                             selected = opcion == seccion,
                             onClick = { nav.irASeccion(opcion.ruta) },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
-                            label = { Text(stringResource(opcion.nombre), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = {
+                                Text(stringResource(opcion.nombre), fontSize = tamano, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            },
                         )
                     }
                 }
@@ -174,11 +180,21 @@ fun MostrarAvisos(modelo: MaestriaViewModel, avisos: SnackbarHostState) {
     }
 }
 
+/** Con letra grande en una pantalla angosta los nombres no cabrían: crecen solo hasta llenar su pestaña. */
+@Composable
+private fun tamanoPestana(): TextUnit {
+    val normal = MaterialTheme.typography.labelMedium.fontSize
+    val ancho = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    // La barra reparte el ancho entre las pestañas, con 8 dp de separación. "Resumen" ocupa unas 4,6 veces su letra.
+    val cabe = (ancho / Seccion.entries.size - 8.dp) / 4.6f
+    return with(LocalDensity.current) { minOf(normal.toDp(), cabe).toSp() }
+}
+
 @Composable
 private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: MaestriaViewModel, modifier: Modifier) {
     // Sin launchSingleTop: reemplazaría un detalle por otro y Volver se saltaría el primero.
     val abrir = { id: String -> if (nav.detalleActual() != id) nav.navigate(RutaDetalle(id)) }
-    val abrirZona = { zona: ZonaDeFarmeo -> nav.navigate(RutaZona(zona.nombre, zona.recomendable)) { launchSingleTop = true } }
+    val abrirZona = { zona: ZonaDeFarmeo -> nav.navigate(RutaZona(zona.nombre, zona.seccion.name)) { launchSingleTop = true } }
     val filtros by modelo.filtros.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = RutaResumen, modifier = modifier) {
         composable<RutaResumen> {
@@ -220,7 +236,7 @@ private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: M
         composable<RutaZona> { entrada ->
             val ruta = entrada.toRoute<RutaZona>()
             PantallaZona(
-                zona = estado.zonas.find { it.nombre == ruta.nombre && it.recomendable == ruta.recomendable },
+                zona = estado.zonas.find { it.nombre == ruta.nombre && it.seccion.name == ruta.seccion },
                 datos = estado.datos,
                 alAbrir = abrir,
                 alCambiarPieza = { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad, ruta.nombre) },

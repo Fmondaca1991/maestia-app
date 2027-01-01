@@ -124,7 +124,7 @@
     <!-- Filtros por tipo y ubicación -->
     <string name="filtro_tipo">Tipo</string>
     <string name="filtro_zona">Ubicación</string>
-    <string name="filtro_varios">%1$s +%2$d</string>
+    <string name="filtro_varios">%1$s: %2$d</string>
     <string name="filtro_quitar">Quitar este filtro</string>
     <string name="vacio_filtros">Nada coincide con estos filtros.</string>
     <string name="tipo_warframes">Warframes</string>
@@ -157,6 +157,17 @@
         <item quantity="many">En %1$s te quedan %2$d de objetos pendientes</item>
         <item quantity="other">En %1$s te quedan %2$d objetos pendientes</item>
     </plurals>
+    <plurals name="tambien_comprar">
+        <item quantity="one">También puedes comprar: %1$d objeto en %2$s</item>
+        <item quantity="many">También puedes comprar: %1$d de objetos en %2$s</item>
+        <item quantity="other">También puedes comprar: %1$d objetos en %2$s</item>
+    </plurals>
+    <plurals name="tambien_investigar">
+        <item quantity="one">También puedes investigar: %1$d objeto en %2$s</item>
+        <item quantity="many">También puedes investigar: %1$d de objetos en %2$s</item>
+        <item quantity="other">También puedes investigar: %1$d objetos en %2$s</item>
+    </plurals>
+    <string name="zonas_comprar">Comprar o investigar</string>
     <string name="zonas_aparte">No se pueden ir a buscar ahora: bóveda y eventos</string>
     <string name="ultima_pieza">Última pieza</string>
     <string name="ver_zonas">Ver todas las zonas</string>

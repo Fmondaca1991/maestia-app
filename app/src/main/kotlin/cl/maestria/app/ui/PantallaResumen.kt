@@ -46,6 +46,8 @@ import cl.maestria.app.nombreRango
 import cl.maestria.app.textoAvance
 import cl.maestria.nucleo.PorSubir
 import cl.maestria.nucleo.Resumen
+import cl.maestria.nucleo.SeccionZona
+import cl.maestria.nucleo.ZONA_MERCADO
 import cl.maestria.nucleo.ZonaDeFarmeo
 import cl.maestria.nucleo.etiquetaRango
 
@@ -83,13 +85,23 @@ fun PantallaResumen(
             Faltante(resumen, alAbrir)
             if (resumen.porSubir.isNotEmpty()) TextButton(alVerListos) { Text(stringResource(R.string.ver_listos)) }
         }
-        val mejores = zonas.filter { it.recomendable }.take(ZONAS_VISIBLES)
-        if (mejores.isNotEmpty()) {
+        val mejores = zonas.filter { it.seccion == SeccionZona.JUGAR }.take(ZONAS_VISIBLES)
+        val comprar = zonas.filter { it.seccion == SeccionZona.COMPRAR }
+        if (mejores.isNotEmpty() || comprar.isNotEmpty()) {
             Tarjeta(stringResource(R.string.titulo_farmeo)) {
                 for (zona in mejores) {
                     Text(
                         pluralStringResource(R.plurals.zona_con_pendientes, zona.objetos.size, zona.nombre, zona.objetos.size),
                         Modifier.fillMaxWidth().clickable { alAbrirZona(zona) }.heightIn(min = 48.dp).wrapContentHeight(),
+                    )
+                }
+                for (zona in comprar) {
+                    val texto = if (zona.nombre == ZONA_MERCADO) R.plurals.tambien_comprar else R.plurals.tambien_investigar
+                    Text(
+                        pluralStringResource(texto, zona.objetos.size, zona.objetos.size, zona.nombre),
+                        Modifier.fillMaxWidth().clickable { alAbrirZona(zona) }.heightIn(min = 48.dp).wrapContentHeight(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 TextButton(alVerFarmeo) { Text(stringResource(R.string.ver_zonas)) }

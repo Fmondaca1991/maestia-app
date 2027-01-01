@@ -75,7 +75,8 @@ Toda acción que cambie datos se puede deshacer. El buscador ignora tildes y may
 - Resumen y "Mi rango" muestran el avance como "Rango 30 + 76 % para Legendario 1", redondeado hacia abajo y sin llegar a 100 % antes de subir. Los puntos exactos se ven al tocar el avance, en Resumen.
 - Listos, Piezas, Faltan y el buscador se filtran por tipo de equipamiento y por ubicación, con varios valores a la vez. Cada opción muestra su cantidad y la selección se recuerda.
 - "Dónde farmear" ordena las zonas por cuántos objetos pendientes distintos puedo avanzar ahí. Cuenta solo piezas que me faltan de objetos que no tengo ni he masterizado, y marca los que se completan con una sola.
-- Bóveda y eventos no se recomiendan: van aparte, al final. Las reliquias son una sola recomendación, separada por era al abrirla.
+- Mercado y Dojo del clan no se recomiendan: van en "Comprar o investigar", debajo de las zonas para jugar. En Resumen tienen su propia línea, solo si hay pendientes.
+- Bóveda y eventos tampoco se recomiendan: van aparte, al final. Las reliquias son una sola recomendación, separada por era al abrirla.
 - Resumen muestra las 3 mejores zonas. Al marcar una pieza como obtenida, la app avisa si quedan más pendientes en esa zona.
 
 Cada pieza del catálogo trae `lugares`, una lista de `{zona, tipo, detalles}` que puede venir vacía. Tipos: mision, contrato, vendedor, reliquia, boveda, enemigo, dojo, evento y otro.

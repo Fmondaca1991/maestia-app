@@ -24,23 +24,26 @@ import cl.maestria.nucleo.DatosUsuario
 import cl.maestria.nucleo.Objeto
 import cl.maestria.nucleo.ObjetoPorFarmear
 import cl.maestria.nucleo.Pieza
+import cl.maestria.nucleo.SeccionZona
 import cl.maestria.nucleo.ZonaDeFarmeo
 import cl.maestria.nucleo.cantidadDe
 
-/** "Dónde farmear": las zonas que avanzan más objetos primero; bóveda y eventos, aparte al final. */
+/** "Dónde farmear": primero las zonas para jugar, después lo que se compra o investiga y al final bóveda y eventos. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PantallaFarmeo(zonas: List<ZonaDeFarmeo>, alAbrirZona: (ZonaDeFarmeo) -> Unit) {
     if (zonas.isEmpty()) return ListaVacia(stringResource(R.string.vacio_farmeo))
-    val (recomendadas, aparte) = zonas.partition { it.recomendable }
+    val secciones = zonas.groupBy { it.seccion }
     LazyColumn(Modifier.fillMaxSize()) {
-        items(recomendadas, key = { it.nombre }) {
-            FilaZona(it, alAbrirZona)
-            HorizontalDivider()
-        }
-        if (aparte.isNotEmpty()) {
-            stickyHeader(key = "aparte:") { TituloGrupo(stringResource(R.string.zonas_aparte)) }
-            items(aparte, key = { "aparte:${it.nombre}" }) {
+        for (seccion in SeccionZona.entries) {
+            val suyas = secciones[seccion] ?: continue
+            val titulo = when (seccion) {
+                SeccionZona.JUGAR -> null
+                SeccionZona.COMPRAR -> R.string.zonas_comprar
+                SeccionZona.NO_DISPONIBLE -> R.string.zonas_aparte
+            }
+            if (titulo != null) stickyHeader(key = seccion.name) { TituloGrupo(stringResource(titulo)) }
+            items(suyas, key = { "$seccion:${it.nombre}" }) {
                 FilaZona(it, alAbrirZona)
                 HorizontalDivider()
             }

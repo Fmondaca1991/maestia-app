@@ -70,7 +70,7 @@ private fun <T> SelectorVarios(titulo: String, elegidos: Set<T>, opciones: List<
     val etiqueta = when (nombres.size) {
         0 -> titulo
         1 -> nombres.single()
-        else -> stringResource(R.string.filtro_varios, nombres.first(), nombres.size - 1)
+        else -> stringResource(R.string.filtro_varios, titulo, nombres.size)
     }
     Box {
         FilterChip(elegidos.isNotEmpty(), { abierto = true }, { Text(etiqueta) })

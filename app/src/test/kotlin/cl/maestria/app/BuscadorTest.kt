@@ -91,6 +91,8 @@ class BuscadorTest {
         regla.onNodeWithContentDescription("Subir uno").performClick()
         esperar("En piezas · Piezas: 1/$total")
         assertEquals(mapOf(doble.nombre to 1), datos().progreso(aklex.id).piezas)
+        // El aviso llega después de guardar, cuando se sabe qué queda en la zona.
+        esperar("Deshacer")
         regla.onNodeWithText("Deshacer").performClick()
         esperar("Falta · Piezas: 0/$total")
         assertEquals(DatosUsuario(), datos())

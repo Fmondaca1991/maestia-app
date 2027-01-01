@@ -1,26 +1,31 @@
 package cl.maestria.app
 
 import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,10 +33,12 @@ import cl.maestria.app.datos.FiltrosGuardados
 import cl.maestria.app.datos.ListaFiltrable
 import cl.maestria.nucleo.DatosUsuario
 import cl.maestria.nucleo.FiltroLista
+import cl.maestria.nucleo.SeccionZona
 import cl.maestria.nucleo.TipoEquipo
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -274,6 +281,7 @@ class AppTest {
         regla.onNodeWithText("Quitar este filtro").assertIsDisplayed()
         val filtro = regla.activity.modelo.filtros.value.getValue(ListaFiltrable.FALTAN)
         assertEquals(setOf(TipoEquipo.WARFRAMES, TipoEquipo.MODULARES), filtro.tipos)
+        regla.onNodeWithText("Tipo: 2").assertExists()
 
         regla.runOnUiThread { regla.activity.modelo.filtrar(ListaFiltrable.FALTAN, filtro.copy(zonas = setOf("Fobos"))) }
         regla.waitUntil(10_000) { regla.onAllNodes(hasText("Ash")).fetchSemanticsNodes().isEmpty() }
@@ -313,11 +321,18 @@ class AppTest {
     fun `desde resumen a una zona, marcar una pieza avisa lo que queda y se deshace`() {
         esperar("Dónde farmear")
         val zonas = (regla.activity.modelo.estado.value as EstadoApp.Listo).zonas
+        val (mercado, dojo) = zonas.filter { it.seccion == SeccionZona.COMPRAR }
         val mejores = zonas.take(3)
+        assertTrue(mercado !in mejores && dojo !in mejores)
         for (zona in mejores) regla.onNodeWithText("${zona.nombre}: ${zona.objetos.size} objetos pendientes").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithText("También puedes comprar: ${mercado.objetos.size} objetos en Mercado").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithText("También puedes investigar: ${dojo.objetos.size} objetos en Dojo del clan").performScrollTo().assertIsDisplayed()
+        regla.onAllNodes(contiene("Mercado: ")).assertCountEquals(0)
         regla.onNodeWithText("Ver todas las zonas").performScrollTo().performClick()
         esperar("Farmear")
         val lista = hasScrollToNodeAction()
+        regla.onNode(lista).performScrollToNode(hasText("Comprar o investigar"))
+        regla.onNode(lista).performScrollToNode(hasText("Mercado"))
         regla.onNode(lista).performScrollToNode(hasText("No se pueden ir a buscar ahora: bóveda y eventos"))
         regla.onNode(lista).performScrollToNode(hasText("Venus"))
         regla.onNodeWithText("Venus").performClick()
@@ -341,9 +356,34 @@ class AppTest {
     }
 
     @Test
+    fun `sin nada que comprar ni investigar, resumen no lo menciona`() {
+        esperar("Dónde farmear")
+        val zonas = (regla.activity.modelo.estado.value as EstadoApp.Listo).zonas
+        for (item in zonas.single { it.nombre == "Mercado" }.objetos) regla.activity.modelo.masterizar(item.objeto)
+        regla.waitUntil(20_000) { regla.onAllNodes(contiene("También puedes comprar")).fetchSemanticsNodes().isEmpty() }
+        regla.onNode(contiene("También puedes investigar")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "es-rCL-w320dp-h534dp-xhdpi", fontScale = 2f)
+    fun `con letra grande y pantalla chica caben las pestañas y el menu de filtros`() {
+        esperar("Rango de maestría")
+        for (nombre in listOf("Resumen", "Listos", "Piezas", "Faltan", "Farmear")) {
+            val medidas = mutableListOf<TextLayoutResult>()
+            regla.onNode(hasText(nombre) and hasAnyAncestor(isSelectable()), useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(medidas) }
+            assertFalse("$nombre se corta", medidas.single().isLineEllipsized(0))
+        }
+        tocar("Faltan")
+        tocar("Tipo")
+        regla.onNode(isToggleable() and contiene("Archwing y Necramechs")).performScrollTo().assertIsDisplayed()
+        regla.onNode(isToggleable() and contiene("Modulares")).performScrollTo().performClick().assertIsOn()
+    }
+
+    @Test
     fun `las reliquias se juntan y se separan por era al abrirlas`() {
         tocar("Farmear")
-        esperar("Mercado")
+        esperar("Enemigos y jefes")
         val reliquias = (regla.activity.modelo.estado.value as EstadoApp.Listo).zonas.single { it.nombre == "Reliquias" }
         regla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Reliquias"))
         regla.onNodeWithText("Reliquias").performClick()
