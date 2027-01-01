@@ -35,3 +35,16 @@ fun Objeto.estado(progreso: Progreso): Estado = when {
     piezas.any { cantidadDe(it, progreso) > 0 } -> Estado.EN_PIEZAS
     else -> Estado.FALTA
 }
+
+/** Unidades de piezas: un arma que pide dos cañones cuenta dos. */
+data class AvancePiezas(val tengo: Int, val total: Int) {
+    val faltan: Int get() = total - tengo
+    val completo: Boolean get() = faltan == 0
+}
+
+fun Objeto.avancePiezas(progreso: Progreso) =
+    AvancePiezas(tengo = piezas.sumOf { cantidadDe(it, progreso) }, total = piezas.sumOf { it.cantidad })
+
+/** Si todavía necesito conseguir [pieza]. Las piezas de un objeto que ya tengo o mastericé no me faltan. */
+fun Objeto.meFalta(pieza: Pieza, progreso: Progreso): Boolean =
+    estado(progreso) in setOf(Estado.FALTA, Estado.EN_PIEZAS) && cantidadDe(pieza, progreso) < pieza.cantidad

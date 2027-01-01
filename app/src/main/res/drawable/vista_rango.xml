@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dibujo propio para el selector de widgets. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="88dp"
+    android:viewportWidth="250"
+    android:viewportHeight="110">
+    <path
+        android:fillColor="@color/widget_fondo"
+        android:pathData="M16,0h218a16,16 0 0 1 16,16v78a16,16 0 0 1 -16,16h-218a16,16 0 0 1 -16,-16v-78a16,16 0 0 1 16,-16z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M17,38h8a1,1 0 0 1 1,1v10a1,1 0 0 1 -1,1h-8a1,1 0 0 1 -1,-1v-10a1,1 0 0 1 1,-1z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M31,29h8a1,1 0 0 1 1,1v19a1,1 0 0 1 -1,1h-8a1,1 0 0 1 -1,-1v-19a1,1 0 0 1 1,-1z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M45,18h8a1,1 0 0 1 1,1v30a1,1 0 0 1 -1,1h-8a1,1 0 0 1 -1,-1v-30a1,1 0 0 1 1,-1z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M158,30h72a4,4 0 0 1 4,4v0a4,4 0 0 1 -4,4h-72a4,4 0 0 1 -4,-4v-0a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M21,60h208a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-208a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_equipo"
+        android:pathData="M21,60h140a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-140a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M21,60h70a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-70a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M20,82h112a4,4 0 0 1 4,4v0a4,4 0 0 1 -4,4h-112a4,4 0 0 1 -4,-4v-0a4,4 0 0 1 4,-4z" />
+</vector>

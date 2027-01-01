@@ -7,7 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val Claro = lightColorScheme(
+internal val Claro = lightColorScheme(
     primary = Color(0xFF1F6A62),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFBCE9E1),
@@ -36,7 +36,7 @@ private val Claro = lightColorScheme(
     inversePrimary = Color(0xFF8AD5C9),
 )
 
-private val Oscuro = darkColorScheme(
+internal val Oscuro = darkColorScheme(
     primary = Color(0xFF8AD5C9),
     onPrimary = Color(0xFF003731),
     primaryContainer = Color(0xFF005048),

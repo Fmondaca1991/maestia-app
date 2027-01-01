@@ -18,6 +18,60 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".BuscadorActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_buscador_nombre"
+            android:taskAffinity=""
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+
+        <!-- La abre el launcher, por eso es pública. -->
+        <activity
+            android:name=".ElegirGrupoActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/elegir_grupo"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".widget.RangoWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_rango_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rango" />
+        </receiver>
+        <receiver
+            android:name=".widget.PorSubirWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_por_subir">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_por_subir" />
+        </receiver>
+        <receiver
+            android:name=".widget.BuscadorWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_buscador_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_buscador" />
+        </receiver>
     </application>
 
 </manifest>

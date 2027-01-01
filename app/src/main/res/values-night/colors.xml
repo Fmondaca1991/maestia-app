@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mismos valores que ui/Tema.kt: el widget los necesita como recursos. -->
+    <color name="widget_fondo">#101413</color>
+    <color name="widget_pista">#313634</color>
+    <color name="widget_equipo">#C99A3F</color>
+    <color name="widget_ganado">#8AD5C9</color>
+</resources>

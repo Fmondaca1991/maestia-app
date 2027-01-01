@@ -90,17 +90,7 @@ private fun Contenido(estado: EstadoApp.Listo, modelo: MaestriaViewModel) {
     val avisos = remember { SnackbarHostState() }
     val textoDeshacer = stringResource(R.string.deshacer)
 
-    // collectLatest reemplaza el aviso anterior: "Deshacer" siempre corresponde al último cambio.
-    LaunchedEffect(modelo) {
-        modelo.avisos.collectLatest { aviso ->
-            val resultado = avisos.showSnackbar(
-                message = aviso.texto,
-                actionLabel = textoDeshacer.takeIf { aviso.cambio != null },
-                duration = if (aviso.cambio != null) SnackbarDuration.Long else SnackbarDuration.Short,
-            )
-            if (resultado == SnackbarResult.ActionPerformed) aviso.cambio?.let(modelo::deshacer)
-        }
-    }
+    MostrarAvisos(modelo, avisos)
 
     Scaffold(
         topBar = {
@@ -163,8 +153,25 @@ private fun Contenido(estado: EstadoApp.Listo, modelo: MaestriaViewModel) {
 }
 
 @Composable
+fun MostrarAvisos(modelo: MaestriaViewModel, avisos: SnackbarHostState) {
+    val textoDeshacer = stringResource(R.string.deshacer)
+    // collectLatest reemplaza el aviso anterior: "Deshacer" siempre corresponde al último cambio.
+    LaunchedEffect(modelo) {
+        modelo.avisos.collectLatest { aviso ->
+            val resultado = avisos.showSnackbar(
+                message = aviso.texto,
+                actionLabel = textoDeshacer.takeIf { aviso.cambio != null },
+                duration = if (aviso.cambio != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (resultado == SnackbarResult.ActionPerformed) aviso.cambio?.let(modelo::deshacer)
+        }
+    }
+}
+
+@Composable
 private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: MaestriaViewModel, modifier: Modifier) {
-    val abrir = { id: String -> nav.navigate(RutaDetalle(id)) { launchSingleTop = true } }
+    // Sin launchSingleTop: reemplazaría un detalle por otro y Volver se saltaría el primero.
+    val abrir = { id: String -> if (nav.detalleActual() != id) nav.navigate(RutaDetalle(id)) }
     NavHost(nav, startDestination = RutaResumen, modifier = modifier) {
         composable<RutaResumen> {
             PantallaResumen(
@@ -192,7 +199,19 @@ private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: M
         }
         composable<RutaAjustes> { PantallaAjustes(estado, modelo::cambiarPuntosExtra, modelo::abrirArchivo, modelo::exportar) }
     }
+
+    // Va después de NavHost, que es quien define los destinos.
+    val pedido by modelo.detallePedido.collectAsStateWithLifecycle()
+    LaunchedEffect(pedido) {
+        pedido?.let {
+            abrir(it)
+            modelo.detalleMostrado()
+        }
+    }
 }
+
+private fun NavController.detalleActual(): String? =
+    currentBackStackEntry?.takeIf { it.destination.hasRoute<RutaDetalle>() }?.toRoute<RutaDetalle>()?.objetoId
 
 private fun NavController.irASeccion(ruta: Any) = navigate(ruta) {
     popUpTo(graph.findStartDestination().id) { saveState = true }

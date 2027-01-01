@@ -21,8 +21,8 @@ android {
         applicationId = "cl.maestria.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -88,10 +88,15 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
+    // Glance la usa para actualizar los widgets, pero pide una versión antigua.
+    implementation(libs.work.runtime)
     ksp(libs.room.compiler)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.work.testing)
 }

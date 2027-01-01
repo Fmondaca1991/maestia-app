@@ -17,6 +17,12 @@ data class DatosUsuario(
         val limpio = progreso.copy(piezas = progreso.piezas.filterValues { it > 0 })
         return copy(progresos = if (limpio == Progreso()) progresos - id else progresos + (id to limpio))
     }
+
+    /** Lleva [objeto] a su rango máximo, sin cambiar si lo tengo. */
+    fun masterizar(objeto: Objeto): DatosUsuario {
+        val actual = progreso(objeto.id)
+        return con(objeto.id, actual.copy(rangoAlcanzado = maxOf(actual.rangoAlcanzado, objeto.rangoMax)))
+    }
 }
 
 /**

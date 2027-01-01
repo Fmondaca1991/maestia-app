@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import cl.maestria.app.datos.Guardado
 import cl.maestria.app.datos.UltimoCambio
 import cl.maestria.nucleo.Catalogo
-import cl.maestria.nucleo.CatalogoInvalido
 import cl.maestria.nucleo.DatosUsuario
 import cl.maestria.nucleo.Estado
 import cl.maestria.nucleo.Importacion
@@ -23,7 +22,6 @@ import cl.maestria.nucleo.aplicar
 import cl.maestria.nucleo.calcularResumen
 import cl.maestria.nucleo.estado
 import cl.maestria.nucleo.exportarRespaldo
-import cl.maestria.nucleo.leerCatalogo
 import cl.maestria.nucleo.leerRespaldo
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -70,13 +68,7 @@ class MaestriaViewModel(application: Application) : AndroidViewModel(application
     private val repositorio = app.repositorio
 
     val estado: StateFlow<EstadoApp> = flow {
-        val catalogo = try {
-            leerCatalogo(app.assets.open("catalogo.json").bufferedReader().use { it.readText() })
-        } catch (_: CatalogoInvalido) {
-            null
-        } catch (_: IOException) {
-            null
-        }
+        val catalogo = app.catalogo()
         if (catalogo == null) emit(EstadoApp.Fallo) else emitAll(repositorio.guardado.map { armar(catalogo, it) })
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoApp.Cargando)
 
@@ -87,6 +79,19 @@ class MaestriaViewModel(application: Application) : AndroidViewModel(application
 
     /** Archivo leído que espera confirmación. */
     val importacion: StateFlow<Importacion?> = _importacion.asStateFlow()
+
+    private val _detallePedido = MutableStateFlow<String?>(null)
+
+    /** Id del objeto que el widget pidió abrir y que todavía no se muestra. */
+    val detallePedido: StateFlow<String?> = _detallePedido.asStateFlow()
+
+    fun pedirDetalle(objetoId: String) {
+        _detallePedido.value = objetoId
+    }
+
+    fun detalleMostrado() {
+        _detallePedido.value = null
+    }
 
     fun cambiarTengo(objeto: Objeto, tengo: Boolean) {
         val texto = if (tengo) R.string.cambio_lo_tengo else R.string.cambio_no_lo_tengo
@@ -99,9 +104,7 @@ class MaestriaViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun masterizar(objeto: Objeto) {
-        cambiarProgreso(objeto, app.getString(R.string.cambio_masterizado, objeto.nombre)) {
-            it.copy(rangoAlcanzado = maxOf(it.rangoAlcanzado, objeto.rangoMax))
-        }
+        modificar(app.getString(R.string.cambio_masterizado, objeto.nombre)) { it.masterizar(objeto) }
     }
 
     fun cambiarPieza(objeto: Objeto, pieza: Pieza, cantidad: Int) {

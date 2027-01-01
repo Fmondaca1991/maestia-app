@@ -15,7 +15,7 @@ Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataf
 ## Estructura
 
 - `nucleo/`: Kotlin puro, sin Android. Reglas de cálculo, estados, catálogo, filtros, deshacer y formato de respaldo. Todo cambio aquí lleva prueba.
-- `app/`: Compose y Material 3. `datos/` tiene la base Room y el repositorio; `ui/`, las pantallas. La compilación copia `catalogo.json` de la raíz a la APK; no lo dupliques a mano.
+- `app/`: Compose y Material 3. `datos/` tiene la base Room y el repositorio; `ui/`, las pantallas; `widget/`, los tres widgets de Glance. `BuscadorActivity` es el buscador rápido, en una tarea propia. La compilación copia `catalogo.json` de la raíz a la APK; no lo dupliques a mano.
 - `ejemplos/carga-inicial.json`: datos ficticios para importar. Una prueba revisa que se reconozca completo.
 - `generar_catalogo.py`: genera `catalogo.json`. No edites el JSON a mano.
 
@@ -42,3 +42,7 @@ Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataf
 - Todo cambio de datos pasa por `Repositorio.modificar`: una transacción que además guarda cómo deshacerlo.
 - Si cambian las tablas, sube la versión de `BaseDatos`, escribe la migración y sube el esquema nuevo de `app/schemas/`. Nunca uses migración destructiva.
 - El progreso de un id que no está en el catálogo se conserva y se exporta.
+- `Repositorio` llama a `alCambiar` tras cada cambio, y eso actualiza los widgets. No los actualices aparte desde una pantalla.
+- La lista de "Por subir" viaja completa en un mensaje al launcher con límite de tamaño: por eso `FILAS_MAXIMAS`. `WidgetTest` mide el peso.
+- Los colores de `values/colors.xml` y `values-night/colors.xml` repiten los de `ui/Tema.kt`, porque los widgets los necesitan como recursos.
+- El buscador solo reordena al cambiar el texto, para que marcar una pieza no mueva la fila.

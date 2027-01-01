@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dibujo propio para el selector de widgets. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="42dp"
+    android:viewportWidth="250"
+    android:viewportHeight="52">
+    <path
+        android:fillColor="@color/widget_fondo"
+        android:pathData="M26,0h198a26,26 0 0 1 26,26v0a26,26 0 0 1 -26,26h-198a26,26 0 0 1 -26,-26v-0a26,26 0 0 1 26,-26z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M24,18h0a8,8 0 0 1 8,8v0a8,8 0 0 1 -8,8h-0a8,8 0 0 1 -8,-8v-0a8,8 0 0 1 8,-8z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M49,21h130a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-130a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+</vector>

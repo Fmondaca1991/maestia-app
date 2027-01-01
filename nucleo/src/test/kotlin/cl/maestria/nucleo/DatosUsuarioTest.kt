@@ -1,5 +1,6 @@
 package cl.maestria.nucleo
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -51,8 +52,25 @@ class DatosUsuarioTest {
     }
 
     @Test
+    fun `los amps del catalogo abren la pagina de su prisma`() {
+        val amps = leerCatalogo(File(System.getProperty("catalogo")).readText()).objetos.filter { "(amp)" in it.nombre }
+        assertEquals(
+            listOf("Cantic_Prism", "Granmu_Prism", "Klamora_Prism", "Lega_Prism", "Mote_Amp", "Rahn_Prism", "Raplak_Prism", "Shwaak_Prism"),
+            amps.map { urlWiki(it).removePrefix("https://wiki.warframe.com/w/") }.sorted(),
+        )
+    }
+
+    @Test
     fun `la direccion de la wiki se codifica`() {
         assertEquals("https://wiki.warframe.com/w/Braton_Prime", urlWiki(objeto("a", nombre = "Braton Prime")))
         assertEquals("https://wiki.warframe.com/w/Cobra_%26_Crane", urlWiki(objeto("a", nombre = "Cobra & Crane")))
+    }
+
+    @Test
+    fun `masterizar no cambia si lo tengo ni baja un rango`() {
+        val o = objeto("a")
+        assertEquals(Progreso(tengo = false, rangoAlcanzado = 30), DatosUsuario().masterizar(o).progreso("a"))
+        val alto = DatosUsuario(mapOf("a" to Progreso(tengo = true, rangoAlcanzado = 40)))
+        assertEquals(alto, alto.masterizar(o))
     }
 }

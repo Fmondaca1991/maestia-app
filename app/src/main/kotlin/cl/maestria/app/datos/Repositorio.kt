@@ -17,8 +17,12 @@ data class UltimoCambio(val id: Long, val descripcion: String)
 
 data class Guardado(val datos: DatosUsuario, val ultimoCambio: UltimoCambio?)
 
-/** Único lugar que escribe los datos del usuario. Cada cambio es una transacción y queda en el historial. */
-class Repositorio(private val base: BaseDatos) {
+/**
+ * Único lugar que escribe los datos del usuario. Cada cambio es una transacción y queda en el historial.
+ *
+ * @param alCambiar se llama después de cada cambio ya guardado, venga de la app o del widget.
+ */
+class Repositorio(private val base: BaseDatos, private val alCambiar: () -> Unit = {}) {
     private val dao = base.dao()
 
     /** Emite al empezar y después de cada cambio. Lee todo en una transacción, así nunca muestra datos a medias. */
@@ -45,7 +49,7 @@ class Repositorio(private val base: BaseDatos) {
             val id = dao.insertar(HistorialFila(descripcion = descripcion, cambio = Json.encodeToString(cambio)))
             dao.recortarHistorial(id, CAMBIOS_GUARDADOS)
             UltimoCambio(id, descripcion)
-        }
+        }?.also { alCambiar() }
 
     /** Deshace el cambio [id] solo si sigue siendo el último, para no pisar uno posterior. */
     suspend fun deshacer(id: Long): UltimoCambio? = base.withTransaction {
@@ -54,7 +58,7 @@ class Repositorio(private val base: BaseDatos) {
         escribir(cambio, leerDatos().revertir(cambio))
         dao.borrarCambio(fila.id)
         UltimoCambio(fila.id, fila.descripcion)
-    }
+    }?.also { alCambiar() }
 
     private suspend fun leerDatos(): DatosUsuario {
         val piezas = dao.piezas().groupBy { it.objetoId }

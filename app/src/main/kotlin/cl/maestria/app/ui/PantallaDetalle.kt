@@ -141,7 +141,7 @@ fun PantallaDetalle(
 }
 
 @Composable
-private fun FilaPieza(pieza: Pieza, cantidad: Int, alCambiar: (Int) -> Unit) {
+fun FilaPieza(pieza: Pieza, cantidad: Int, alCambiar: (Int) -> Unit) {
     val completa = cantidad >= pieza.cantidad
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -168,7 +168,7 @@ private fun FilaPieza(pieza: Pieza, cantidad: Int, alCambiar: (Int) -> Unit) {
 }
 
 @Composable
-private fun EnlaceWiki(objeto: Objeto, destacado: Boolean) {
+fun EnlaceWiki(objeto: Objeto, destacado: Boolean) {
     val contexto = LocalContext.current
     val sinNavegador = stringResource(R.string.sin_navegador)
     val abrir = {

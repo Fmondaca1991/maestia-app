@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dibujo propio para el selector de widgets. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="144dp"
+    android:viewportWidth="250"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="@color/widget_fondo"
+        android:pathData="M16,0h218a16,16 0 0 1 16,16v148a16,16 0 0 1 -16,16h-218a16,16 0 0 1 -16,-16v-148a16,16 0 0 1 16,-16z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M21,16h80a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-80a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M21,46h140a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-140a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M222,43h0a8,8 0 0 1 8,8v0a8,8 0 0 1 -8,8h-0a8,8 0 0 1 -8,-8v-0a8,8 0 0 1 8,-8z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M21,80h110a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-110a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M222,77h0a8,8 0 0 1 8,8v0a8,8 0 0 1 -8,8h-0a8,8 0 0 1 -8,-8v-0a8,8 0 0 1 8,-8z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M21,114h130a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-130a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M222,111h0a8,8 0 0 1 8,8v0a8,8 0 0 1 -8,8h-0a8,8 0 0 1 -8,-8v-0a8,8 0 0 1 8,-8z" />
+    <path
+        android:fillColor="@color/widget_pista"
+        android:pathData="M21,148h90a5,5 0 0 1 5,5v0a5,5 0 0 1 -5,5h-90a5,5 0 0 1 -5,-5v-0a5,5 0 0 1 5,-5z" />
+    <path
+        android:fillColor="@color/widget_ganado"
+        android:pathData="M222,145h0a8,8 0 0 1 8,8v0a8,8 0 0 1 -8,8h-0a8,8 0 0 1 -8,-8v-0a8,8 0 0 1 8,-8z" />
+</vector>

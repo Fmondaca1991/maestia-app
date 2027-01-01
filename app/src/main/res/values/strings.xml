@@ -144,6 +144,62 @@
     </plurals>
     <string name="app_titulo">Versión de la app</string>
 
+    <!-- Widgets -->
+    <string name="widget_rango_nombre">Mi rango</string>
+    <string name="widget_rango_descripcion">Tu rango, la barra de avance y lo que falta para el siguiente</string>
+    <string name="widget_por_subir_descripcion">Tus objetos por subir, de todos los grupos o de uno. Puedes agregar varios.</string>
+    <string name="widget_buscador_nombre">Buscador</string>
+    <string name="widget_buscador_descripcion">Busca objetos, piezas y lugares desde la pantalla de inicio</string>
+    <string name="widget_rango">Rango</string>
+    <string name="widget_faltan_pts">Faltan %1$s pts</string>
+    <string name="widget_faltan_puntos">Faltan %1$s puntos</string>
+    <plurals name="widget_objetos">
+        <item quantity="one">%1$d objeto</item>
+        <item quantity="many">%1$d de objetos</item>
+        <item quantity="other">%1$d objetos</item>
+    </plurals>
+    <plurals name="widget_armas">
+        <item quantity="one">%1$d arma de 3.000</item>
+        <item quantity="many">%1$d de armas de 3.000</item>
+        <item quantity="other">%1$d armas de 3.000</item>
+    </plurals>
+    <plurals name="widget_armas_mas">
+        <item quantity="one">%1$s y %2$d arma más</item>
+        <item quantity="many">%1$s y %2$d de armas más</item>
+        <item quantity="other">%1$s y %2$d armas más</item>
+    </plurals>
+    <string name="widget_proyectado">Subiendo todo: %1$s</string>
+    <string name="widget_por_subir">Por subir</string>
+    <string name="widget_titulo_lista">%1$s (%2$d)</string>
+    <string name="widget_pendiente">%1$s puntos · %2$d / %3$d</string>
+    <string name="widget_vacio">No tienes objetos por subir</string>
+    <string name="widget_vacio_grupo">No tienes objetos por subir de este grupo</string>
+    <plurals name="widget_mas">
+        <item quantity="one">Ver %1$d más en la app</item>
+        <item quantity="many">Ver %1$d más en la app</item>
+        <item quantity="other">Ver %1$d más en la app</item>
+    </plurals>
+    <string name="elegir_grupo">¿Qué objetos muestra?</string>
+    <string name="grupo_todos">Todos</string>
+    <plurals name="cantidad_por_subir">
+        <item quantity="one">%1$d por subir</item>
+        <item quantity="many">%1$d por subir</item>
+        <item quantity="other">%1$d por subir</item>
+    </plurals>
+
+    <!-- Buscador rápido -->
+    <string name="buscador_pista">Busca objeto, pieza o lugar</string>
+    <string name="buscador_cerca">Más cerca de completarse</string>
+    <string name="buscador_inicio">Escribe el nombre de un objeto, una pieza o un lugar. Cuando tengas objetos en piezas, aquí verás los más cerca de completarse.</string>
+    <string name="buscador_nada">Nada coincide con esta búsqueda.</string>
+    <string name="estado_y_piezas">%1$s · Piezas: %2$d/%3$d</string>
+    <string name="desplegado">Desplegado</string>
+    <string name="plegado">Plegado</string>
+    <string name="piezas_faltan">Me faltan</string>
+    <string name="piezas_tengo">Tengo</string>
+    <string name="piezas_completas">Ya tienes todas las piezas.</string>
+    <string name="marcar_lo_tengo">Marcar como «Lo tengo»</string>
+
     <!-- Importación -->
     <string name="importar_titulo">Revisar importación</string>
     <plurals name="reconocidos">
