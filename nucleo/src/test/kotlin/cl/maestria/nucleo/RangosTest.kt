@@ -43,4 +43,20 @@ class RangosTest {
         assertThrows(IllegalArgumentException::class.java) { rangoParaPuntos(-1) }
         assertThrows(IllegalArgumentException::class.java) { puntosParaRango(-1) }
     }
+
+    @Test
+    fun `el porcentaje se redondea hacia abajo y nunca llega a 100`() {
+        // Rango 30 + 76 %: de 2.250.000 a 2.397.500.
+        assertEquals(76, porcentajeHaciaSiguiente(2_250_000 + 147_500 * 769L / 1000))
+        assertEquals(0, porcentajeHaciaSiguiente(0))
+        for (rango in 0..45) {
+            assertEquals(0, porcentajeHaciaSiguiente(puntosParaRango(rango)))
+            assertEquals(99, porcentajeHaciaSiguiente(puntosParaRango(rango + 1) - 1))
+        }
+    }
+
+    @Test
+    fun `nombra los rangos legendarios`() {
+        assertEquals(listOf(null, null, 1, 5), listOf(0, 30, 31, 35).map(::legendario))
+    }
 }

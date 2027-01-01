@@ -1,0 +1,101 @@
+name: Catálogo
+
+on:
+  schedule:
+    - cron: "23 9 * * 1" # lunes en la mañana, hora de Chile
+  workflow_dispatch:
+    inputs:
+      aceptar_piezas:
+        description: Publicar aunque alguna pieza cambie de nombre o desaparezca
+        type: boolean
+        default: false
+  # En un pull request solo prueba: genera y valida, sin publicar nada.
+  pull_request:
+    paths:
+      - generar_catalogo.py
+      - validar_catalogo.py
+      - probar_catalogo.py
+      - .github/workflows/catalogo.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalogo-${{ github.ref }}
+
+# Con bash explícito, una falla antes de "|" también detiene el paso.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      cambio: ${{ steps.generar.outputs.cambio }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Bajar @wfcd/items sin ejecutar sus scripts
+        run: |
+          mkdir "$RUNNER_TEMP/items"
+          cd "$RUNNER_TEMP/items"
+          npm pack @wfcd/items --ignore-scripts --silent
+          tar -xzf ./*.tgz
+      - name: Probar el generador y la validación
+        run: PAQUETE="$RUNNER_TEMP/items/package" python3 probar_catalogo.py
+      - name: Generar y validar
+        id: generar
+        env:
+          OPCION: ${{ inputs.aceptar_piezas && '--aceptar-piezas' || '' }}
+        run: |
+          cp catalogo.json "$RUNNER_TEMP/anterior.json"
+          python3 -I generar_catalogo.py "$RUNNER_TEMP/items/package" catalogo.json
+          python3 validar_catalogo.py "$RUNNER_TEMP/anterior.json" catalogo.json ${OPCION:+"$OPCION"} | tee "$RUNNER_TEMP/resumen.md"
+          cat "$RUNNER_TEMP/resumen.md" >>"$GITHUB_STEP_SUMMARY"
+          if cmp -s "$RUNNER_TEMP/anterior.json" catalogo.json; then cambio=no; else cambio=si; fi
+          echo "cambio=$cambio" >>"$GITHUB_OUTPUT"
+      - if: steps.generar.outputs.cambio == 'si'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Comprobar que la app lo lee
+        if: steps.generar.outputs.cambio == 'si'
+        run: ./gradlew :nucleo:test --stacktrace
+      - if: steps.generar.outputs.cambio == 'si'
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalogo
+          path: catalogo.json
+          if-no-files-found: error
+
+  # Aparte, para que solo este trabajo pueda escribir en el repositorio.
+  publicar:
+    needs: generar
+    if: needs.generar.outputs.cambio == 'si' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: catalogo
+          path: nuevo
+      - name: Guardar en main
+        env:
+          OPCION: ${{ inputs.aceptar_piezas && '--aceptar-piezas' || '' }}
+        run: |
+          # Se valida otra vez contra lo que hay ahora en main.
+          python3 validar_catalogo.py catalogo.json nuevo/catalogo.json ${OPCION:+"$OPCION"} >"$RUNNER_TEMP/resumen.md"
+          mv nuevo/catalogo.json catalogo.json
+          version=$(python3 -c 'import json; print(json.load(open("catalogo.json", encoding="utf-8"))["version"])')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogo.json
+          git commit -m "Catálogo versión $version" -m "$(cat "$RUNNER_TEMP/resumen.md")"
+          git push

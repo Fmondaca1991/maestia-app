@@ -22,7 +22,15 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - name: Pruebas, lint y APK de depuración
-        run: ./gradlew test lint assembleDebug --stacktrace
+        run: ./gradlew test lint assembleDebug assembleRelease --stacktrace
+      - name: Validación del catálogo
+        run: python3 probar_catalogo.py
+      - name: Firma de la versión, con claves desechables
+        run: |
+          read -r codigo nombre < <("$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)/aapt2" \
+            dump badging app/build/outputs/apk/release/app-release-unsigned.apk |
+            sed -nE "s/^package:.* versionCode='([^']*)' versionName='([^']*)'.*/\1 \2/p")
+          .github/scripts/probar_firma.sh app/build/outputs/apk/release/app-release-unsigned.apk "$codigo" "$nombre"
       - uses: actions/upload-artifact@v7
         with:
           name: maestria-debug

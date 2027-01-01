@@ -11,6 +11,13 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// El workflow de versión entrega estos datos. Al compilar a mano valen los de aquí.
+val codigo = providers.gradleProperty("versionCode").map { it.toInt() }.orElse(5)
+val nombreVersion = providers.gradleProperty("versionName").orElse("0.5.0")
+
+// De este repositorio se baja el catálogo. GitHub Actions define la variable, así un fork usa el suyo.
+val repositorio = providers.environmentVariable("GITHUB_REPOSITORY").orElse("Fmondaca1991/maestia-app")
+
 android {
     namespace = "cl.maestria.app"
     compileSdk {
@@ -21,8 +28,9 @@ android {
         applicationId = "cl.maestria.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = codigo.get()
+        versionName = nombreVersion.get()
+        buildConfigField("String", "DIRECCION_CATALOGO", "\"https://raw.githubusercontent.com/${repositorio.get()}/main/catalogo.json\"")
     }
 
     buildTypes {

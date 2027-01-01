@@ -48,6 +48,40 @@ class CatalogoTest {
     }
 
     @Test
+    fun `lee los lugares, y tambien un catalogo sin ellos o con un tipo nuevo`() {
+        val plano = """"donde":"Mercado""""
+        fun lugares(json: String) =
+            leerCatalogo(catalogoJson(objetoJson()).replace(plano, """$plano,"lugares":$json""")).objetos.single().piezas.single().lugares
+        assertEquals(emptyList<Lugar>(), leerCatalogo(catalogoJson(objetoJson())).objetos.single().piezas.single().lugares)
+        assertEquals(emptyList<Lugar>(), lugares("[]"))
+        assertEquals(
+            listOf(Lugar("Cetus", TipoLugar.CONTRATO, listOf("Nv. 5")), Lugar("Luna", TipoLugar.OTRO)),
+            lugares("""[{"zona":"Cetus","tipo":"contrato","detalles":["Nv. 5"]},{"zona":"Luna","tipo":"inventado","detalles":[]}]"""),
+        )
+        assertThrows(CatalogoInvalido::class.java) { lugares("""[{"zona":" ","tipo":"mision","detalles":[]}]""") }
+        assertThrows(CatalogoInvalido::class.java) { lugares("""[{"tipo":"mision","detalles":[]}]""") }
+    }
+
+    @Test
+    fun `los lugares del repositorio se leen todos con su tipo`() {
+        val texto = File(System.getProperty("catalogo")).readText()
+        val lugares = leerCatalogo(texto).objetos.flatMap { it.piezas }.flatMap { it.lugares }
+        // Sin exigir que estén todos los tipos: el catálogo se actualiza solo y un evento puede terminar.
+        assertTrue(lugares.size > 1_000)
+        for (tipo in TipoLugar.entries) {
+            val enJson = Regex("\"tipo\": ?\"${tipo.name.lowercase()}\"").findAll(texto).count()
+            assertEquals("$tipo", enJson, lugares.count { it.tipo == tipo })
+        }
+        assertTrue(lugares.all { it.detalles.isNotEmpty() })
+    }
+
+    @Test
+    fun `todos los grupos del repositorio tienen tipo de equipo`() {
+        val objetos = leerCatalogo(File(System.getProperty("catalogo")).readText()).objetos
+        assertEquals(TipoEquipo.entries.toSet() - TipoEquipo.OTROS, objetos.map { TipoEquipo.de(it) }.toSet())
+    }
+
+    @Test
     fun `ningun objeto del repositorio repite el nombre de una pieza`() {
         // Se lee el JSON directo para nombrar los objetos con problemas, en vez de solo rechazar el catálogo.
         val objetos = Json.parseToJsonElement(File(System.getProperty("catalogo")).readText())

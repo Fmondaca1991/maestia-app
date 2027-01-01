@@ -26,10 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -44,6 +47,8 @@ import androidx.navigation.toRoute
 import cl.maestria.app.EstadoApp
 import cl.maestria.app.MaestriaViewModel
 import cl.maestria.app.R
+import cl.maestria.app.datos.ListaFiltrable
+import cl.maestria.nucleo.ZonaDeFarmeo
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.Serializable
 
@@ -51,7 +56,10 @@ import kotlinx.serialization.Serializable
 @Serializable data object RutaListos
 @Serializable data object RutaPiezas
 @Serializable data object RutaFaltan
+@Serializable data object RutaFarmeo
 @Serializable data object RutaAjustes
+@Serializable data object RutaAgregar
+@Serializable data class RutaZona(val nombre: String, val seccion: String)
 @Serializable data class RutaDetalle(val objetoId: String)
 
 private enum class Seccion(val ruta: Any, @param:StringRes val nombre: Int, @param:StringRes val titulo: Int, @param:DrawableRes val icono: Int) {
@@ -59,6 +67,7 @@ private enum class Seccion(val ruta: Any, @param:StringRes val nombre: Int, @par
     LISTOS(RutaListos, R.string.nav_listos, R.string.titulo_listos, R.drawable.ic_listos),
     PIEZAS(RutaPiezas, R.string.nav_piezas, R.string.nav_piezas, R.drawable.ic_piezas),
     FALTAN(RutaFaltan, R.string.nav_faltan, R.string.nav_faltan, R.drawable.ic_faltan),
+    FARMEO(RutaFarmeo, R.string.nav_farmeo, R.string.titulo_farmeo, R.drawable.ic_lugar),
 }
 
 @Composable
@@ -100,7 +109,9 @@ private fun Contenido(estado: EstadoApp.Listo, modelo: MaestriaViewModel) {
                         seccion != null -> stringResource(seccion.titulo)
                         destino?.hasRoute<RutaDetalle>() == true ->
                             entrada?.toRoute<RutaDetalle>()?.let { estado.porId[it.objetoId]?.objeto?.nombre }.orEmpty()
+                        destino?.hasRoute<RutaZona>() == true -> entrada?.toRoute<RutaZona>()?.nombre.orEmpty()
                         destino?.hasRoute<RutaAjustes>() == true -> stringResource(R.string.ajustes)
+                        destino?.hasRoute<RutaAgregar>() == true -> stringResource(R.string.agregar_titulo)
                         else -> ""
                     }
                     Text(titulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -124,13 +135,16 @@ private fun Contenido(estado: EstadoApp.Listo, modelo: MaestriaViewModel) {
         },
         bottomBar = {
             if (seccion != null) {
+                val tamano = tamanoPestana()
                 NavigationBar {
                     for (opcion in Seccion.entries) {
                         NavigationBarItem(
                             selected = opcion == seccion,
                             onClick = { nav.irASeccion(opcion.ruta) },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
-                            label = { Text(stringResource(opcion.nombre), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = {
+                                Text(stringResource(opcion.nombre), fontSize = tamano, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            },
                         )
                     }
                 }
@@ -168,36 +182,113 @@ fun MostrarAvisos(modelo: MaestriaViewModel, avisos: SnackbarHostState) {
     }
 }
 
+/** Con letra grande en una pantalla angosta los nombres no cabrían: crecen solo hasta llenar su pestaña. */
+@Composable
+private fun tamanoPestana(): TextUnit {
+    val normal = MaterialTheme.typography.labelMedium.fontSize
+    val ancho = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    // La barra reparte el ancho entre las pestañas, con 8 dp de separación. "Resumen" ocupa unas 4,6 veces su letra.
+    val cabe = (ancho / Seccion.entries.size - 8.dp) / 4.6f
+    return with(LocalDensity.current) { minOf(normal.toDp(), cabe).toSp() }
+}
+
 @Composable
 private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: MaestriaViewModel, modifier: Modifier) {
     // Sin launchSingleTop: reemplazaría un detalle por otro y Volver se saltaría el primero.
     val abrir = { id: String -> if (nav.detalleActual() != id) nav.navigate(RutaDetalle(id)) }
+    val abrirZona = { zona: ZonaDeFarmeo -> nav.navigate(RutaZona(zona.nombre, zona.seccion.name)) { launchSingleTop = true } }
+    val filtros by modelo.filtros.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = RutaResumen, modifier = modifier) {
         composable<RutaResumen> {
             PantallaResumen(
                 resumen = estado.resumen,
+                zonas = estado.zonas,
+                nuevos = estado.nuevos,
+                porUnir = estado.porUnir,
+                alMarcarVistos = modelo::marcarVistos,
+                alUnir = modelo::unir,
                 vacio = estado.datos.progresos.isEmpty() && estado.datos.puntosExtra == 0L,
                 alAbrir = abrir,
+                alAbrirZona = abrirZona,
+                alVerFarmeo = { nav.irASeccion(RutaFarmeo) },
                 alVerListos = { nav.irASeccion(RutaListos) },
                 alVerFaltan = { nav.irASeccion(RutaFaltan) },
                 alVerAjustes = { nav.navigate(RutaAjustes) { launchSingleTop = true } },
             )
         }
-        composable<RutaListos> { PantallaListos(estado, abrir, modelo::cambiarRango, modelo::masterizar) }
-        composable<RutaPiezas> { PantallaPiezas(estado, abrir) }
-        composable<RutaFaltan> { PantallaFaltan(estado, abrir, alTener = { modelo.cambiarTengo(it, true) }) }
+        composable<RutaListos> {
+            PantallaListos(
+                estado = estado,
+                filtro = filtros.getValue(ListaFiltrable.LISTOS),
+                alFiltrar = { modelo.filtrar(ListaFiltrable.LISTOS, it) },
+                alAbrir = abrir,
+                alCambiarRango = modelo::cambiarRango,
+                alMasterizar = modelo::masterizar,
+            )
+        }
+        composable<RutaPiezas> {
+            PantallaPiezas(estado, filtros.getValue(ListaFiltrable.PIEZAS), { modelo.filtrar(ListaFiltrable.PIEZAS, it) }, abrir)
+        }
+        composable<RutaFaltan> {
+            PantallaFaltan(
+                estado = estado,
+                filtroLista = filtros.getValue(ListaFiltrable.FALTAN),
+                alFiltrar = { modelo.filtrar(ListaFiltrable.FALTAN, it) },
+                alAbrir = abrir,
+                alTener = { modelo.cambiarTengo(it, true) },
+            )
+        }
+        composable<RutaFarmeo> { PantallaFarmeo(estado.zonas, abrirZona) }
+        composable<RutaZona> { entrada ->
+            val ruta = entrada.toRoute<RutaZona>()
+            PantallaZona(
+                zona = estado.zonas.find { it.nombre == ruta.nombre && it.seccion.name == ruta.seccion },
+                datos = estado.datos,
+                alAbrir = abrir,
+                alCambiarPieza = { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad, ruta.nombre) },
+            )
+        }
         composable<RutaDetalle> { entrada ->
+            val id = entrada.toRoute<RutaDetalle>().objetoId
             PantallaDetalle(
-                item = estado.porId[entrada.toRoute<RutaDetalle>().objetoId],
+                item = estado.porId[id],
                 porId = estado.porId,
                 alAbrir = abrir,
                 alCambiarTengo = modelo::cambiarTengo,
                 alCambiarRango = modelo::cambiarRango,
                 alMasterizar = modelo::masterizar,
-                alCambiarPieza = modelo::cambiarPieza,
+                alCambiarPieza = { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad) },
+                porUnir = estado.porUnir.find { it.propio.id == id },
+                // El objeto agregado a mano deja de existir: se cambia su pantalla por la del catálogo.
+                alUnir = {
+                    modelo.unir(it)
+                    nav.popBackStack()
+                    abrir(it.delCatalogo.id)
+                },
+                alQuitar = {
+                    modelo.quitarPropio(it)
+                    nav.popBackStack()
+                },
             )
         }
-        composable<RutaAjustes> { PantallaAjustes(estado, modelo::cambiarPuntosExtra, modelo::abrirArchivo, modelo::exportar) }
+        composable<RutaAjustes> {
+            val actualizando by modelo.actualizando.collectAsStateWithLifecycle()
+            PantallaAjustes(
+                estado = estado,
+                actualizando = actualizando,
+                alGuardarPuntos = modelo::cambiarPuntosExtra,
+                alImportar = modelo::abrirArchivo,
+                alExportar = modelo::exportar,
+                alActualizar = modelo::actualizarCatalogo,
+                alAgregar = { nav.navigate(RutaAgregar) { launchSingleTop = true } },
+            )
+        }
+        composable<RutaAgregar> {
+            PantallaAgregar(estado.catalogo.objetos) {
+                modelo.agregarPropio(it)
+                nav.popBackStack()
+            }
+        }
     }
 
     // Va después de NavHost, que es quien define los destinos.

@@ -31,23 +31,22 @@ import cl.maestria.app.ui.Claro
 import cl.maestria.app.ui.Oscuro
 import cl.maestria.nucleo.Resumen
 import cl.maestria.nucleo.calcularResumen
+import cl.maestria.nucleo.conPropios
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 
 data class EstadoWidget(val resumen: Resumen, val ultimoCambio: UltimoCambio?)
 
 /**
- * Lo que muestran los widgets, al día con la base; null si no se pudo leer el catálogo.
+ * Lo que muestran los widgets, al día con la base y el catálogo; null si no se pudo leer el catálogo.
  * Se observa porque Glance no vuelve a llamar a provideGlance mientras la sesión siga abierta.
  */
-internal suspend fun estadosWidget(contexto: Context): Flow<EstadoWidget?> {
+internal fun estadosWidget(contexto: Context): Flow<EstadoWidget?> {
     val app = contexto.applicationContext as MaestriaApp
-    val catalogo = app.catalogo() ?: return flowOf(null)
-    return app.repositorio.guardado.map { (datos, ultimo) ->
-        EstadoWidget(calcularResumen(catalogo.objetos, datos.progresos, datos.puntosExtra), ultimo)
+    return combine(app.catalogo.cambios, app.repositorio.guardado) { enUso, (datos, ultimo) ->
+        enUso?.let { EstadoWidget(calcularResumen(it.catalogo.objetos.conPropios(datos), datos.progresos, datos.puntosExtra), ultimo) }
     }.flowOn(Dispatchers.Default)
 }
 

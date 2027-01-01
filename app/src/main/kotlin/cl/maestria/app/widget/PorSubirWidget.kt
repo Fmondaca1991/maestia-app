@@ -90,7 +90,7 @@ class PorSubirWidget : GlanceAppWidget() {
     class Masterizar : ActionCallback {
         override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
             val app = context.applicationContext as MaestriaApp
-            val objeto = app.catalogo()?.objetos?.find { it.id == parameters[OBJETO] } ?: return
+            val objeto = app.objetos().find { it.id == parameters[OBJETO] } ?: return
             val descripcion = context.getString(R.string.cambio_masterizado, objeto.nombre)
             // Es null si ya estaba masterizado, por ejemplo con un doble toque: se conserva el "Deshacer" del primero.
             val cambio = app.repositorio.modificar(descripcion) { it.masterizar(objeto) } ?: return

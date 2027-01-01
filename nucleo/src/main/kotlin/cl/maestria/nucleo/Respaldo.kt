@@ -25,6 +25,8 @@ private data class Archivo(
     val masterizados: List<String> = emptyList(),
     val enProgreso: List<ObjetoArchivo> = emptyList(),
     val piezas: List<PiezasArchivo> = emptyList(),
+    // Va solo si hay alguno, así un respaldo sin ellos también sirve en versiones anteriores.
+    val propios: List<PropioArchivo>? = null,
 )
 
 @Serializable
@@ -34,6 +36,10 @@ private data class ObjetoArchivo(
     val rango: Int,
     val tengo: Boolean = true,
 )
+
+/** Objeto agregado a mano. */
+@Serializable
+private data class PropioArchivo(val id: String, val nombre: String, val grupo: String, val puntosPorRango: Int, val rangoMax: Int)
 
 @Serializable
 private data class PiezasArchivo(
@@ -70,6 +76,7 @@ enum class ModoImportacion {
  * @property reconocidos objetos del catálogo que trae el archivo.
  * @property fueraDeCatalogo objetos con id que este catálogo no conoce. Se guardan igual para no perderlos.
  * @property noReconocidos nombres que no se pudieron calzar. No se importan.
+ * @property propios objetos agregados a mano que trae el archivo.
  */
 data class Importacion(
     val progresos: Map<String, Progreso>,
@@ -78,18 +85,21 @@ data class Importacion(
     val reconocidos: Int,
     val fueraDeCatalogo: Int,
     val noReconocidos: List<String>,
+    val propios: Map<String, Objeto> = emptyMap(),
 )
 
 /** @property totalDescartado el archivo pedía un total menor que los puntos del equipo y no se usó. */
 data class ResultadoImportacion(val datos: DatosUsuario, val resumen: Resumen, val totalDescartado: Boolean)
 
 /** Lee [texto] completo o lanza [RespaldoInvalido]. */
-fun leerRespaldo(texto: String, objetos: List<Objeto>): Importacion {
+fun leerRespaldo(texto: String, delCatalogo: List<Objeto>): Importacion {
     val archivo = decodificar(texto)
     for (puntos in listOfNotNull(archivo.puntosExtra, archivo.puntosTotales)) {
         if (puntos !in 0..PUNTOS_EXTRA_MAX) throw RespaldoInvalido("Puntos fuera de rango: $puntos")
     }
 
+    val propios = archivo.propios.orEmpty().map(::leerPropio).associateBy { it.id }
+    val objetos = (delCatalogo + propios.values).distinctBy { it.id }
     val buscador = Buscador(objetos)
     val progresos = mutableMapOf<String, Progreso>()
     val noReconocidos = mutableListOf<String>()
@@ -134,30 +144,32 @@ fun leerRespaldo(texto: String, objetos: List<Objeto>): Importacion {
         reconocidos = progresos.keys.count { it in conocidos },
         fueraDeCatalogo = progresos.keys.count { it !in conocidos },
         noReconocidos = noReconocidos.distinct(),
+        propios = propios,
     )
 }
 
 /** Calcula cómo quedarían los datos. No guarda nada. */
 fun Importacion.aplicar(actual: DatosUsuario, modo: ModoImportacion, objetos: List<Objeto>): ResultadoImportacion {
     val sinTotal = when (modo) {
-        ModoImportacion.REEMPLAZAR -> DatosUsuario(progresos, puntosExtra ?: 0)
+        ModoImportacion.REEMPLAZAR -> DatosUsuario(progresos, puntosExtra ?: 0, propios)
         ModoImportacion.COMBINAR -> progresos.entries
             .fold(actual) { datos, (id, nuevo) -> datos.con(id, datos.progreso(id).combinar(nuevo)) }
-            .copy(puntosExtra = maxOf(actual.puntosExtra, puntosExtra ?: 0))
+            .copy(puntosExtra = maxOf(actual.puntosExtra, puntosExtra ?: 0), propios = propios + actual.propios)
     }
-    val delEquipo = calcularResumen(objetos, sinTotal.progresos, puntosExtra = 0).puntos
+    val todos = objetos.conPropios(sinTotal)
+    val delEquipo = calcularResumen(todos, sinTotal.progresos, puntosExtra = 0).puntos
     val extraSegunTotal = puntosTotales?.minus(delEquipo)
     val datos = if (extraSegunTotal != null && extraSegunTotal >= 0) sinTotal.copy(puntosExtra = extraSegunTotal) else sinTotal
     return ResultadoImportacion(
         datos = datos,
-        resumen = calcularResumen(objetos, datos.progresos, datos.puntosExtra),
+        resumen = calcularResumen(todos, datos.progresos, datos.puntosExtra),
         totalDescartado = extraSegunTotal != null && extraSegunTotal < 0,
     )
 }
 
 /** Respaldo completo: [leerRespaldo] con [ModoImportacion.REEMPLAZAR] devuelve exactamente [datos]. */
 fun exportarRespaldo(datos: DatosUsuario, objetos: List<Objeto>): String {
-    val nombres = objetos.associate { it.id to it.nombre }
+    val nombres = objetos.conPropios(datos).associate { it.id to it.nombre }
     val ordenados = datos.progresos.entries.sortedWith(compareBy({ nombres[it.key] ?: "" }, { it.key }))
     return json.encodeToString(
         Archivo(
@@ -169,6 +181,9 @@ fun exportarRespaldo(datos: DatosUsuario, objetos: List<Objeto>): String {
             piezas = ordenados
                 .filter { (_, p) -> p.piezas.isNotEmpty() }
                 .map { (id, p) -> PiezasArchivo(id, nombres[id], p.piezas.map { PiezaArchivo(it.key, it.value) }) },
+            propios = datos.propios.values.sortedBy { it.id }
+                .map { PropioArchivo(it.id, it.nombre, it.grupo, it.puntosPorRango, it.rangoMax) }
+                .ifEmpty { null },
         ),
     )
 }
@@ -187,10 +202,17 @@ private fun decodificar(texto: String): Archivo {
     }
 }
 
+private fun leerPropio(entrada: PropioArchivo): Objeto = try {
+    objetoPropio(entrada.id, entrada.nombre, entrada.grupo, entrada.puntosPorRango, entrada.rangoMax)
+} catch (e: IllegalArgumentException) {
+    throw RespaldoInvalido("${e.message}: ${entrada.nombre}", e)
+}
+
 private fun etiqueta(id: String?, nombre: String?): String =
     nombre ?: id ?: throw RespaldoInvalido("Hay un objeto sin nombre ni id")
 
-private fun Progreso.combinar(otro: Progreso) = Progreso(
+/** Lo mejor de los dos: nunca baja un rango ni quita algo. */
+internal fun Progreso.combinar(otro: Progreso) = Progreso(
     tengo = tengo || otro.tengo,
     rangoAlcanzado = maxOf(rangoAlcanzado, otro.rangoAlcanzado),
     piezas = (piezas.keys + otro.piezas.keys).associateWith { maxOf(piezas[it] ?: 0, otro.piezas[it] ?: 0) },

@@ -27,3 +27,13 @@ fun rangoParaPuntos(puntos: Long): Int {
 /** "0" a "30" y, desde ahí, "L1", "L2", etc. */
 fun etiquetaRango(rango: Int): String =
     if (rango <= ULTIMO_RANGO_NORMAL) "$rango" else "L${rango - ULTIMO_RANGO_NORMAL}"
+
+/** Avance entre el rango de [puntos] y el siguiente, de 0 a 99. Con enteros, para que un 99,99 % no llegue a 100. */
+fun porcentajeHaciaSiguiente(puntos: Long): Int {
+    val rango = rangoParaPuntos(puntos)
+    val base = puntosParaRango(rango)
+    return ((puntos - base) * 100 / (puntosParaRango(rango + 1) - base)).toInt()
+}
+
+/** El 1 de "Legendario 1", o null en los rangos 0 a 30. */
+fun legendario(rango: Int): Int? = (rango - ULTIMO_RANGO_NORMAL).takeIf { it > 0 }

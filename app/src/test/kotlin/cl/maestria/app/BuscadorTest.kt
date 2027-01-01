@@ -50,7 +50,7 @@ class BuscadorTest {
 
     private fun datos() = runBlocking { app.repositorio.leer().datos }
 
-    private fun objeto(nombre: String) = runBlocking { app.catalogo()!!.objetos.first { it.nombre == nombre } }
+    private fun objeto(nombre: String) = runBlocking { app.objetos().first { it.nombre == nombre } }
 
     private fun guardar(datos: DatosUsuario) = runBlocking { app.repositorio.modificar("carga") { datos } }
 
@@ -91,6 +91,8 @@ class BuscadorTest {
         regla.onNodeWithContentDescription("Subir uno").performClick()
         esperar("En piezas · Piezas: 1/$total")
         assertEquals(mapOf(doble.nombre to 1), datos().progreso(aklex.id).piezas)
+        // El aviso llega después de guardar, cuando se sabe qué queda en la zona.
+        esperar("Deshacer")
         regla.onNodeWithText("Deshacer").performClick()
         esperar("Falta · Piezas: 0/$total")
         assertEquals(DatosUsuario(), datos())
@@ -114,6 +116,19 @@ class BuscadorTest {
         regla.onAllNodes(hasText("Rhino") and hasText("Fossa, Venus", substring = true)).onFirst().assertExists()
         buscar("zzzz")
         esperar("Nada coincide con esta búsqueda.")
+    }
+
+    @Test
+    fun `el buscador se filtra por tipo y ubicacion, y avisa lo que queda en la zona`() = abrir {
+        buscar("rhino")
+        esperar("Rhino Prime")
+        regla.onNodeWithText("Ubicación").performClick()
+        regla.onNode(isToggleable() and hasText("Venus")).performClick()
+        regla.waitUntil(10_000) { regla.onAllNodes(hasText("Rhino Prime")).fetchSemanticsNodes().isEmpty() }
+        regla.onNodeWithText("Rhino").performClick()
+        esperar("Me faltan")
+        regla.onNode(isToggleable() and hasText("Chasis")).performClick()
+        esperar("En Venus te quedan")
     }
 
     @Test

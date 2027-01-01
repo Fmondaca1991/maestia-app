@@ -14,6 +14,8 @@ data class FaltanteSiguiente(val objetosNecesarios: Int, val armasAdicionales: I
 
 /**
  * @property porSubir ordenados por puntos pendientes, de mayor a menor.
+ * @property porcentaje de 0 a 99, redondeado hacia abajo: nunca dice 100 antes de subir de rango.
+ * @property porcentajeProyectado lo mismo desde [rangoProyectado], si se sube todo [porSubir].
  * @property avance fracción ganada entre el rango actual y el siguiente, de 0 a 1.
  * @property avanceProyectado la misma fracción si se sube todo [porSubir]; llega como máximo a 1.
  */
@@ -21,6 +23,8 @@ data class Resumen(
     val puntos: Long,
     val rango: Int,
     val puntosParaSiguiente: Long,
+    val porcentaje: Int,
+    val porcentajeProyectado: Int,
     val avance: Float,
     val avanceProyectado: Float,
     val puntosProyectados: Long,
@@ -55,6 +59,8 @@ fun calcularResumen(objetos: List<Objeto>, progresos: Map<String, Progreso>, pun
         puntos = puntos,
         rango = rango,
         puntosParaSiguiente = siguiente - puntos,
+        porcentaje = porcentajeHaciaSiguiente(puntos),
+        porcentajeProyectado = porcentajeHaciaSiguiente(proyectados),
         avance = fraccion(puntos),
         avanceProyectado = fraccion(proyectados),
         puntosProyectados = proyectados,

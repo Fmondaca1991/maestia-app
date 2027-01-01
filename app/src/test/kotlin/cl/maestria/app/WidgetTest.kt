@@ -36,6 +36,7 @@ import cl.maestria.nucleo.Objeto
 import cl.maestria.nucleo.Progreso
 import cl.maestria.nucleo.calcularResumen
 import cl.maestria.nucleo.etiquetaRango
+import cl.maestria.nucleo.legendario
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -61,7 +62,7 @@ class WidgetTest {
     fun iniciarWorkManager() = WorkManagerTestInitHelper.initializeTestWorkManager(app)
     private val grande = DpSize(340.dp, 330.dp)
 
-    private fun objetos(): List<Objeto> = runBlocking { app.catalogo()!!.objetos }
+    private fun objetos(): List<Objeto> = runBlocking { app.objetos() }
 
     private fun objeto(nombre: String) = objetos().first { it.nombre == nombre }
 
@@ -154,7 +155,7 @@ class WidgetTest {
     @Test
     fun `mi rango parte en 0`() {
         val textos = textos(mostrar(RangoWidget(), DpSize(300.dp, 130.dp)))
-        assertEquals(listOf("Rango", "0", "Subiendo todo: 0", "Faltan 2.500 puntos · 1 arma de 3.000"), textos)
+        assertEquals(listOf("Rango", "0", "+ 0 % para rango 1", "Falta 1 arma de 3.000", "Subiendo todo: 0"), textos)
     }
 
     @Test
@@ -165,13 +166,19 @@ class WidgetTest {
         val proyectado = "Subiendo todo: ${etiquetaRango(resumen.rangoProyectado)}"
 
         val minimo = mostrar(RangoWidget(), DpSize(130.dp, 50.dp))
-        assertEquals(listOf("Rango", rango), textos(minimo))
+        assertEquals(listOf(rango, "+ ${resumen.porcentaje} %"), textos(minimo))
         assertEquals(1, vistas(minimo).count { it is ProgressBar })
 
         for (tamano in listOf(DpSize(260.dp, 50.dp), DpSize(130.dp, 100.dp), DpSize(130.dp, 200.dp), DpSize(300.dp, 110.dp))) {
             val vista = mostrar(RangoWidget(), tamano)
             val textos = textos(vista)
-            assertTrue("$tamano: $textos", rango in textos && textos.any { formatear(resumen.puntosParaSiguiente) in it })
+            val avance = if (tamano.width > 200.dp) {
+                "${legendario(resumen.rango) ?: resumen.rango}" in textos && textos.any { it.startsWith("+ ${resumen.porcentaje} % para ") }
+            } else {
+                rango in textos && "+ ${resumen.porcentaje} %" in textos
+            }
+            assertTrue("$tamano: $textos", avance)
+            assertTrue("$tamano: $textos", textos.none { "puntos" in it })
             assertEquals("$tamano", tamano.height > 90.dp, textos.any { "objeto" in it })
             assertEquals("$tamano", tamano.height > 100.dp, proyectado in textos)
             val barra = vistas(vista).filterIsInstance<ProgressBar>().single()
@@ -275,6 +282,23 @@ class WidgetTest {
         runBlocking { deshacer(idDe(lista), app.repositorio.leer().ultimoCambio!!.id) }
         esperarEnInicio(rango, "0")
         esperarEnInicio(lista, "Por subir (1)")
+    }
+
+    @Test
+    fun `los widgets del inicio muestran solos lo que trae un catalogo nuevo`() {
+        // Un respaldo puede traer un objeto que este catálogo todavía no conoce.
+        val guardados = DatosUsuario(mapOf(ID_NUEVO to Progreso(tengo = true, rangoAlcanzado = 29)))
+        runBlocking { app.repositorio.modificar("carga") { guardados } }
+        val rango = agregar(RangoWidgetReceiver())
+        val lista = agregar(PorSubirWidgetReceiver())
+        esperarEnInicio(rango, "0")
+        esperarEnInicio(lista, "Por subir (0)")
+
+        val incluido = app.assets.open("catalogo.json").bufferedReader().use { it.readText() }
+        runBlocking { app.catalogo.actualizar(incluido.conObjetoNuevo(app.catalogo.actual()!!.catalogo.version + 1)) }
+        esperarEnInicio(rango, "1")
+        esperarEnInicio(lista, "Por subir (1)")
+        assertEquals(guardados, runBlocking { app.repositorio.leer().datos })
     }
 
     @Test

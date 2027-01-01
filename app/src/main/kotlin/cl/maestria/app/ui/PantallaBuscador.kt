@@ -50,18 +50,21 @@ import cl.maestria.app.EstadoApp
 import cl.maestria.app.MaestriaViewModel
 import cl.maestria.app.ObjetoConProgreso
 import cl.maestria.app.R
+import cl.maestria.app.datos.ListaFiltrable
 import cl.maestria.nucleo.DONDE_WIKI
 import cl.maestria.nucleo.Hallazgo
 import cl.maestria.nucleo.IndiceBusqueda
+import cl.maestria.nucleo.ListaFiltrada
 import cl.maestria.nucleo.Objeto
 import cl.maestria.nucleo.Pieza
 import cl.maestria.nucleo.avancePiezas
 import cl.maestria.nucleo.cantidadDe
 import cl.maestria.nucleo.meFalta
+import cl.maestria.nucleo.zonasPendientes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private data class Resultado(val texto: String, val hallazgos: List<Hallazgo>)
+private data class Resultado(val texto: String, val lista: ListaFiltrada<Hallazgo>)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,20 +129,35 @@ fun PantallaBuscador(modelo: MaestriaViewModel, alVolver: () -> Unit) {
 private fun Resultados(estado: EstadoApp.Listo, texto: String, modelo: MaestriaViewModel) {
     val indice = remember(estado.catalogo) { lazy { IndiceBusqueda(estado.catalogo.objetos) } }
     val datos by rememberUpdatedState(estado.datos)
-    // Solo se vuelve a ordenar al cambiar el texto: marcar una pieza no mueve la fila que estoy tocando.
-    val resultado by produceState<Resultado?>(null, indice, texto) {
+    val filtros by modelo.filtros.collectAsStateWithLifecycle()
+    val filtro = filtros.getValue(ListaFiltrable.BUSCADOR)
+    // Solo se vuelve a ordenar al cambiar el texto o el filtro: marcar una pieza no mueve la fila que estoy tocando.
+    val resultado by produceState<Resultado?>(null, indice, texto, filtro) {
         val ahora = datos
-        value = withContext(Dispatchers.Default) { Resultado(texto, indice.value.buscar(texto, ahora)) }
+        value = withContext(Dispatchers.Default) {
+            val hallazgos = indice.value.buscar(texto, ahora)
+            Resultado(texto, filtro.aplicar(hallazgos, { it.objeto }, { it.objeto.zonasPendientes(ahora.progreso(it.objeto.id)) }))
+        }
     }
-    val (buscado, hallazgos) = resultado ?: return
+    val (buscado, lista) = resultado ?: return
+    FilaFiltros(filtro, lista, { modelo.filtrar(ListaFiltrable.BUSCADOR, it) })
+    val hallazgos = lista.visibles
     if (hallazgos.isEmpty()) {
-        return ListaVacia(stringResource(if (buscado.isBlank()) R.string.buscador_inicio else R.string.buscador_nada))
+        return ListaVacia(
+            stringResource(
+                when {
+                    filtro.activo -> R.string.vacio_filtros
+                    buscado.isBlank() -> R.string.buscador_inicio
+                    else -> R.string.buscador_nada
+                },
+            ),
+        )
     }
 
     var abierto by rememberSaveable { mutableStateOf<String?>(null) }
     // Una búsqueda nueva parte desde arriba; la clave evita perder el lugar al girar el teléfono.
-    val lista = key(buscado) { rememberLazyListState() }
-    LazyColumn(Modifier.fillMaxSize(), lista) {
+    val posicion = key(buscado, filtro) { rememberLazyListState() }
+    LazyColumn(Modifier.fillMaxSize(), posicion) {
         if (buscado.isBlank()) {
             item {
                 Text(
@@ -151,34 +169,35 @@ private fun Resultados(estado: EstadoApp.Listo, texto: String, modelo: MaestriaV
             }
         }
         items(hallazgos, key = { it.objeto.id }) { hallazgo ->
-            val item = estado.porId.getValue(hallazgo.objeto.id)
+            // Puede faltar un instante: por ejemplo, al deshacer un objeto agregado a mano.
+            val item = estado.porId[hallazgo.objeto.id] ?: return@items
             val estaAbierto = abierto == hallazgo.objeto.id
             Cabecera(item, hallazgo.piezasDeAhi, estaAbierto) { abierto = if (estaAbierto) null else hallazgo.objeto.id }
-            if (estaAbierto) Piezas(item, hallazgo.piezasDeAhi, modelo::cambiarPieza) { modelo.cambiarTengo(it, true) }
+            if (estaAbierto) Piezas(item, hallazgo.piezasDeAhi, { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad) }) { modelo.cambiarTengo(it, true) }
             HorizontalDivider()
         }
     }
 }
 
 @Composable
-private fun Cabecera(item: ObjetoConProgreso, deAhi: List<Pieza>, abierto: Boolean, alTocar: () -> Unit) {
+private fun Cabecera(item: ObjetoConProgreso, deAhi: Map<Pieza, String>, abierto: Boolean, alTocar: () -> Unit) {
     val descripcion = stringResource(if (abierto) R.string.desplegado else R.string.plegado)
     val (tengo, total) = item.objeto.avancePiezas(item.progreso)
     Column(
         Modifier.fillMaxWidth().clickable(onClick = alTocar).semantics { stateDescription = descripcion }.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(item.objeto.nombre, style = MaterialTheme.typography.titleMedium)
+        Text(conNuevo(item), style = MaterialTheme.typography.titleMedium)
         Text(
             stringResource(R.string.estado_y_piezas, stringResource(item.estado.nombre), tengo, total),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
         )
         if (abierto) return@Column
-        for (pieza in deAhi.filter { item.objeto.meFalta(it, item.progreso) }) {
+        for ((pieza, donde) in deAhi.filterKeys { item.objeto.meFalta(it, item.progreso) }) {
             val falta = pieza.cantidad - cantidadDe(pieza, item.progreso)
             Text(
-                stringResource(R.string.falta_pieza, conCantidad(pieza.nombre, falta)) + " · " + pieza.donde,
+                stringResource(R.string.falta_pieza, conCantidad(pieza.nombre, falta)) + " · " + donde,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -189,7 +208,7 @@ private fun Cabecera(item: ObjetoConProgreso, deAhi: List<Pieza>, abierto: Boole
 @Composable
 private fun Piezas(
     item: ObjetoConProgreso,
-    deAhi: List<Pieza>,
+    deAhi: Map<Pieza, String>,
     alCambiarPieza: (Objeto, Pieza, Int) -> Unit,
     alTener: (Objeto) -> Unit,
 ) {
@@ -206,7 +225,7 @@ private fun Piezas(
             if (piezas.isEmpty()) continue
             Text(stringResource(titulo), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall)
             for (pieza in piezas) {
-                key(pieza.nombre) { FilaPieza(pieza, cantidadDe(pieza, progreso)) { alCambiarPieza(objeto, pieza, it) } }
+                key(pieza.nombre) { FilaPieza(pieza, cantidadDe(pieza, progreso), deAhi[pieza] ?: pieza.donde) { alCambiarPieza(objeto, pieza, it) } }
             }
         }
         if (faltan.any { it.donde == DONDE_WIKI }) EnlaceWiki(objeto, destacado = false)

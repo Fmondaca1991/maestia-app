@@ -5,6 +5,7 @@ import cl.maestria.nucleo.Cambio
 import cl.maestria.nucleo.DatosUsuario
 import cl.maestria.nucleo.Progreso
 import cl.maestria.nucleo.cambioEntre
+import cl.maestria.nucleo.objetoPropio
 import cl.maestria.nucleo.revertir
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -27,7 +28,7 @@ class Repositorio(private val base: BaseDatos, private val alCambiar: () -> Unit
 
     /** Emite al empezar y después de cada cambio. Lee todo en una transacción, así nunca muestra datos a medias. */
     val guardado: Flow<Guardado> =
-        base.invalidationTracker.createFlow("progreso", "pieza", "ajustes", "historial")
+        base.invalidationTracker.createFlow("progreso", "pieza", "propio", "ajustes", "historial")
             .conflate()
             .map { leer() }
 
@@ -68,6 +69,7 @@ class Repositorio(private val base: BaseDatos, private val alCambiar: () -> Unit
                 fila.objetoId to Progreso(fila.tengo, fila.rango, suyas)
             },
             puntosExtra = dao.ajustes()?.puntosExtra ?: 0,
+            propios = dao.propios().associate { it.id to objetoPropio(it.id, it.nombre, it.grupo, it.puntosPorRango, it.rangoMax) },
         )
     }
 
@@ -81,6 +83,14 @@ class Repositorio(private val base: BaseDatos, private val alCambiar: () -> Unit
             } else {
                 dao.guardar(ProgresoFila(id, progreso.tengo, progreso.rangoAlcanzado))
                 dao.insertar(progreso.piezas.map { (nombre, cantidad) -> PiezaFila(id, nombre, cantidad) })
+            }
+        }
+        for (id in cambio.propios.keys) {
+            val propio = datos.propios[id]
+            if (propio == null) {
+                dao.borrarPropio(id)
+            } else {
+                dao.guardar(PropioFila(id, propio.nombre, propio.grupo, propio.puntosPorRango, propio.rangoMax))
             }
         }
         if (cambio.puntosExtra != null) dao.guardar(AjustesFila(puntosExtra = datos.puntosExtra))

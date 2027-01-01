@@ -2,8 +2,6 @@ package cl.maestria.app.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,7 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import cl.maestria.app.EstadoApp
 import cl.maestria.app.ObjetoConProgreso
@@ -44,22 +45,29 @@ import cl.maestria.app.R
 import cl.maestria.app.formatear
 import cl.maestria.nucleo.Estado
 import cl.maestria.nucleo.Filtro
+import cl.maestria.nucleo.FiltroLista
 import cl.maestria.nucleo.Objeto
 import cl.maestria.nucleo.etiquetaRango
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PantallaFaltan(estado: EstadoApp.Listo, alAbrir: (String) -> Unit, alTener: (Objeto) -> Unit) {
+fun PantallaFaltan(
+    estado: EstadoApp.Listo,
+    filtroLista: FiltroLista,
+    alFiltrar: (FiltroLista) -> Unit,
+    alAbrir: (String) -> Unit,
+    alTener: (Objeto) -> Unit,
+) {
     var texto by rememberSaveable { mutableStateOf("") }
-    var grupo by rememberSaveable { mutableStateOf<String?>(null) }
     var prime by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var maestria by rememberSaveable { mutableStateOf<Int?>(null) }
     var noObtenibles by rememberSaveable { mutableStateOf(false) }
 
-    val filtro = Filtro(texto, grupo, prime, maestria, noObtenibles)
-    val porGrupo = remember(estado.objetos, filtro) {
-        estado.objetos.filter { it.estado == Estado.FALTA && filtro.acepta(it.objeto) }.groupBy { it.objeto.grupo }
+    val filtro = Filtro(texto, prime, maestria, noObtenibles)
+    val lista = remember(estado.objetos, filtro, filtroLista) {
+        filtroLista.porPendientes(estado.objetos.filter { it.estado == Estado.FALTA && filtro.acepta(it.objeto) })
     }
+    val porGrupo = remember(lista) { lista.visibles.groupBy { it.objeto.grupo } }
     // Al buscar también se muestra lo que ya no falta: así se llega, por ejemplo, a un objeto masterizado.
     val enOtras = remember(estado.objetos, filtro) {
         if (texto.isBlank()) emptyList() else estado.objetos.filter { it.estado != Estado.FALTA && filtro.coincide(it.objeto) }
@@ -77,13 +85,7 @@ fun PantallaFaltan(estado: EstadoApp.Listo, alAbrir: (String) -> Unit, alTener: 
                 if (texto.isNotEmpty()) BotonIcono(R.drawable.ic_cerrar, stringResource(R.string.borrar_busqueda)) { texto = "" }
             },
         )
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val todosLosGrupos = stringResource(R.string.filtro_grupo)
-            val grupos = remember(estado.catalogo) { estado.catalogo.objetos.map { it.grupo }.distinct() }
-            Selector(grupo, listOf(null to todosLosGrupos) + grupos.map { it to it }) { grupo = it }
+        FilaFiltros(filtroLista, lista, alFiltrar) {
             Selector(
                 prime,
                 listOf(
@@ -98,11 +100,11 @@ fun PantallaFaltan(estado: EstadoApp.Listo, alAbrir: (String) -> Unit, alTener: 
         if (porGrupo.isEmpty() && enOtras.isEmpty()) return@Column ListaVacia(stringResource(R.string.vacio_faltan))
 
         LazyColumn(Modifier.fillMaxSize()) {
-            for ((nombre, lista) in porGrupo) {
+            for ((nombre, objetos) in porGrupo) {
                 stickyHeader(key = "grupo:$nombre") {
-                    TituloGrupo(stringResource(R.string.grupo_con_cantidad, nombre, formatear(lista.size)))
+                    TituloGrupo(stringResource(R.string.grupo_con_cantidad, nombre, formatear(objetos.size)))
                 }
-                items(lista, key = { it.objeto.id }) { FilaObjeto(it, alAbrir, alTener) }
+                items(objetos, key = { it.objeto.id }) { FilaObjeto(it, alAbrir, alTener) }
             }
             if (enOtras.isNotEmpty()) {
                 stickyHeader(key = "otras") { TituloGrupo(stringResource(R.string.en_otras_listas)) }
@@ -142,7 +144,7 @@ private fun <T> Selector(elegido: T?, opciones: List<Pair<T?, String>>, alElegir
 }
 
 @Composable
-private fun TituloGrupo(texto: String) {
+fun TituloGrupo(texto: String) {
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Text(
             texto,
@@ -160,7 +162,7 @@ private fun FilaObjeto(item: ObjetoConProgreso, alAbrir: (String) -> Unit, alTen
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(objeto.nombre, style = MaterialTheme.typography.bodyLarge)
+            Text(conNuevo(item), style = MaterialTheme.typography.bodyLarge)
             val detalles = listOfNotNull(
                 stringResource(item.estado.nombre).takeIf { alTener == null },
                 stringResource(R.string.maestria_requerida, objeto.maestriaRequerida).takeIf { objeto.maestriaRequerida > 0 },
@@ -184,6 +186,17 @@ private fun FilaObjeto(item: ObjetoConProgreso, alAbrir: (String) -> Unit, alTen
         }
     }
     HorizontalDivider()
+}
+
+/** El nombre, con la marca "Nuevo" si llegó con la última actualización del catálogo. */
+@Composable
+fun conNuevo(item: ObjetoConProgreso): AnnotatedString {
+    val marca = stringResource(R.string.nuevo)
+    val color = MaterialTheme.colorScheme.tertiary
+    return buildAnnotatedString {
+        append(item.objeto.nombre)
+        if (item.nuevo) withStyle(SpanStyle(color)) { append("  $marca") }
+    }
 }
 
 val Estado.nombre: Int

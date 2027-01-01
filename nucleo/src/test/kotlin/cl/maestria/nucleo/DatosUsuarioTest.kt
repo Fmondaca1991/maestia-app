@@ -40,8 +40,7 @@ class DatosUsuarioTest {
         assertTrue(!Filtro(texto = "otro").acepta(o))
         assertTrue(!Filtro(prime = false).acepta(o))
         assertTrue(!Filtro(maestriaMaxima = 7).acepta(o))
-        assertTrue(Filtro(prime = true, maestriaMaxima = 8, grupo = "Primarias").acepta(o))
-        assertTrue(!Filtro(grupo = "Melé").acepta(o))
+        assertTrue(Filtro(prime = true, maestriaMaxima = 8).acepta(o))
     }
 
     @Test
