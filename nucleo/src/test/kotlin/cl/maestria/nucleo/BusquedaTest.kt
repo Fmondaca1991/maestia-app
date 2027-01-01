@@ -35,13 +35,26 @@ class BusquedaTest {
             ),
         )
         assertEquals(listOf("Ash", "Aklex"), buscar("Fenton's Field", datos))
-        assertEquals(listOf("Chasis"), indice.buscar("plutón", datos).first().piezasDeAhi.map { it.nombre })
+        assertEquals(listOf("Chasis"), indice.buscar("plutón", datos).first().piezasDeAhi.keys.map { it.nombre })
 
         // Lo que ya empecé a juntar va antes, y lo que ya tengo o mastericé va al final.
         val empezado = DatosUsuario(mapOf(ash.id to Progreso(piezas = mapOf("Plano" to 1))))
         assertEquals(listOf("Ash", "Aklex"), buscar("pluton", empezado))
         val masterizado = DatosUsuario(mapOf(aklex.id to Progreso(rangoAlcanzado = 30)))
         assertEquals(listOf("Ash", "Aklex"), buscar("pluton", masterizado))
+    }
+
+    @Test
+    fun `busca en todos los lugares de la pieza y muestra el que coincide`() {
+        val lugares = listOf(
+            Lugar("Cetus", TipoLugar.CONTRATO, listOf("Contrato nv. 50-70")),
+            Lugar("Venus", TipoLugar.MISION, listOf("Fossa, Venus (asesinato)")),
+        )
+        val indice = IndiceBusqueda(listOf(con("Gara", Pieza("Chasis", 1, "Contrato nv. 50-70", lugares))))
+        fun textos(texto: String) = indice.buscar(texto, DatosUsuario()).flatMap { it.piezasDeAhi.values }
+        assertEquals(listOf("Fossa, Venus (asesinato)"), textos("venus"))
+        assertEquals(listOf("Contrato nv. 50-70"), textos("cetus contrato"))
+        assertEquals(emptyList<String>(), textos("cetus asesinato"))
     }
 
     @Test

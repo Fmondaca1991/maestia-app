@@ -5,11 +5,14 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import cl.maestria.app.datos.FiltrosGuardados
 import cl.maestria.app.datos.Guardado
+import cl.maestria.app.datos.ListaFiltrable
 import cl.maestria.app.datos.UltimoCambio
 import cl.maestria.nucleo.Catalogo
 import cl.maestria.nucleo.DatosUsuario
 import cl.maestria.nucleo.Estado
+import cl.maestria.nucleo.FiltroLista
 import cl.maestria.nucleo.Importacion
 import cl.maestria.nucleo.ModoImportacion
 import cl.maestria.nucleo.Objeto
@@ -18,11 +21,15 @@ import cl.maestria.nucleo.Pieza
 import cl.maestria.nucleo.Progreso
 import cl.maestria.nucleo.RespaldoInvalido
 import cl.maestria.nucleo.Resumen
+import cl.maestria.nucleo.ZonaDeFarmeo
 import cl.maestria.nucleo.aplicar
 import cl.maestria.nucleo.calcularResumen
+import cl.maestria.nucleo.calcularZonas
+import cl.maestria.nucleo.cantidadDe
 import cl.maestria.nucleo.estado
 import cl.maestria.nucleo.exportarRespaldo
 import cl.maestria.nucleo.leerRespaldo
+import cl.maestria.nucleo.zonaConMas
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -39,6 +46,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +63,7 @@ sealed interface EstadoApp {
         val resumen: Resumen,
         val objetos: List<ObjetoConProgreso>,
         val ultimoCambio: UltimoCambio?,
+        val zonas: List<ZonaDeFarmeo>,
     ) : EstadoApp {
         val porId: Map<String, ObjetoConProgreso> = objetos.associateBy { it.objeto.id }
     }
@@ -79,6 +88,17 @@ class MaestriaViewModel(application: Application) : AndroidViewModel(application
 
     /** Archivo leído que espera confirmación. */
     val importacion: StateFlow<Importacion?> = _importacion.asStateFlow()
+
+    private val filtrosGuardados = FiltrosGuardados(application)
+    private val _filtros = MutableStateFlow(filtrosGuardados.leer())
+
+    /** Filtro por tipo y ubicación de cada lista. */
+    val filtros: StateFlow<Map<ListaFiltrable, FiltroLista>> = _filtros.asStateFlow()
+
+    fun filtrar(lista: ListaFiltrable, filtro: FiltroLista) {
+        _filtros.update { it + (lista to filtro) }
+        filtrosGuardados.guardar(lista, filtro)
+    }
 
     private val _detallePedido = MutableStateFlow<String?>(null)
 
@@ -107,10 +127,20 @@ class MaestriaViewModel(application: Application) : AndroidViewModel(application
         modificar(app.getString(R.string.cambio_masterizado, objeto.nombre)) { it.masterizar(objeto) }
     }
 
-    fun cambiarPieza(objeto: Objeto, pieza: Pieza, cantidad: Int) {
+    /** @param zona desde dónde se marcó, si fue en la pantalla de una zona: el aviso habla de esa. */
+    fun cambiarPieza(objeto: Objeto, pieza: Pieza, cantidad: Int, zona: String? = null) {
         val valida = cantidad.coerceIn(0, pieza.cantidad)
         val texto = app.getString(R.string.cambio_pieza, objeto.nombre, pieza.nombre, valida, pieza.cantidad)
-        cambiarProgreso(objeto, texto) { it.copy(piezas = it.piezas + (pieza.nombre to valida)) }
+        viewModelScope.launch {
+            var consegui = false
+            val cambio = repositorio.modificar(texto) { datos ->
+                val progreso = datos.progreso(objeto.id)
+                consegui = valida > cantidadDe(pieza, progreso)
+                datos.con(objeto.id, progreso.copy(piezas = progreso.piezas + (pieza.nombre to valida)))
+            }
+            val queda = if (consegui) loQueQueda(pieza, zona) else null
+            avisarCambio(cambio, listOfNotNull(texto, queda).joinToString("\n"))
+        }
     }
 
     fun cambiarPuntosExtra(puntos: Long) {
@@ -181,9 +211,19 @@ class MaestriaViewModel(application: Application) : AndroidViewModel(application
 
     private fun modificar(descripcion: String, transformar: (DatosUsuario) -> DatosUsuario) {
         viewModelScope.launch {
-            val cambio = repositorio.modificar(descripcion, transformar)
-            canalAvisos.send(if (cambio != null) Aviso(descripcion, cambio) else Aviso(app.getString(R.string.sin_cambios)))
+            avisarCambio(repositorio.modificar(descripcion, transformar), descripcion)
         }
+    }
+
+    private suspend fun avisarCambio(cambio: UltimoCambio?, texto: String) =
+        canalAvisos.send(if (cambio != null) Aviso(texto, cambio) else Aviso(app.getString(R.string.sin_cambios)))
+
+    /** "En Cetus te quedan 4 objetos pendientes", o null si ya no queda nada. */
+    private suspend fun loQueQueda(pieza: Pieza, desde: String?): String? {
+        val objetos = app.catalogo()?.objetos ?: return null
+        val datos = repositorio.leer().datos
+        val zona = withContext(Dispatchers.Default) { zonaConMas(calcularZonas(objetos, datos), pieza, desde) } ?: return null
+        return app.resources.getQuantityString(R.plurals.te_quedan, zona.objetos.size, zona.nombre, zona.objetos.size)
     }
 
     private suspend fun avisar(@StringRes texto: Int) = canalAvisos.send(Aviso(app.getString(texto)))
@@ -205,6 +245,7 @@ private fun armar(catalogo: Catalogo, guardado: Guardado): EstadoApp.Listo {
             ObjetoConProgreso(it, progreso, it.estado(progreso))
         },
         ultimoCambio = guardado.ultimoCambio,
+        zonas = calcularZonas(catalogo.objetos, datos),
     )
 }
 

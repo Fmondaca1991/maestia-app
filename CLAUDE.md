@@ -46,3 +46,7 @@ Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataf
 - La lista de "Por subir" viaja completa en un mensaje al launcher con límite de tamaño: por eso `FILAS_MAXIMAS`. `WidgetTest` mide el peso.
 - Los colores de `values/colors.xml` y `values-night/colors.xml` repiten los de `ui/Tema.kt`, porque los widgets los necesitan como recursos.
 - El buscador solo reordena al cambiar el texto, para que marcar una pieza no mueva la fila.
+- `donde` es el resumen de una pieza para mostrar; para filtrar, buscar y recomendar se usa `lugares`, que puede venir vacía.
+- "Pendiente" en una zona es una pieza que me falta de un objeto que no tengo ni mastericé (`meFalta`). Solo en Listos la ubicación mira todas las piezas, porque ahí ya no falta ninguna.
+- El porcentaje sale de `porcentajeHaciaSiguiente`, con enteros. No lo calcules desde la fracción de la barra: redondearía a 100 %.
+- Los filtros por tipo y ubicación se guardan por lista en `FiltrosGuardados`, fuera de la base: no van en el respaldo ni se deshacen.

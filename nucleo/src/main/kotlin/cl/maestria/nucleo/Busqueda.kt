@@ -1,16 +1,27 @@
 package cl.maestria.nucleo
 
-/** @property piezasDeAhi piezas que se consiguen en el lugar buscado; vacía si no se encontró por lugar. */
-data class Hallazgo(val objeto: Objeto, val piezasDeAhi: List<Pieza>)
+/** @property piezasDeAhi piezas que se consiguen en el lugar buscado, con su detalle; vacía si no se encontró por lugar. */
+data class Hallazgo(val objeto: Objeto, val piezasDeAhi: Map<Pieza, String>)
 
 /** Busca por nombre de objeto, pieza o lugar. Prepara los textos una sola vez, para responder mientras se escribe. */
 class IndiceBusqueda(objetos: List<Objeto>) {
-    private class PiezaIndexada(val pieza: Pieza, val nombre: String, val lugar: String)
+    private class PiezaIndexada(val pieza: Pieza, val nombre: String, val lugares: List<Lugar>) {
+        /** Cada lugar se compara por separado: así "venus asesinato" no junta palabras de dos lugares distintos. */
+        fun lugarCon(palabras: List<String>) = lugares.find { lugar -> palabras.all { it in lugar.clave } }
+    }
 
-    private class Entrada(val objeto: Objeto) {
+    /** @property texto lo que se muestra. */
+    private class Lugar(val clave: String, val texto: String)
+
+    private fun lugaresDe(pieza: Pieza) = listOf(Lugar(clave(pieza.donde), pieza.donde)) +
+        pieza.lugares.flatMap { lugar ->
+            lugar.detalles.ifEmpty { listOf(lugar.zona) }.map { Lugar(clave("${lugar.zona} $it"), it) }
+        }
+
+    private inner class Entrada(val objeto: Objeto) {
         val nombre = clave(objeto.nombre)
         val palabras = nombre.split(' ')
-        val piezas = objeto.piezas.map { PiezaIndexada(it, "$nombre ${clave(it.nombre)}", clave(it.donde)) }
+        val piezas = objeto.piezas.map { PiezaIndexada(it, "$nombre ${clave(it.nombre)}", lugaresDe(it)) }
     }
 
     /** Menor va primero. */
@@ -25,7 +36,7 @@ class IndiceBusqueda(objetos: List<Objeto>) {
             return entradas.map { it.objeto }
                 .filter { it.estado(datos.progreso(it.id)) == Estado.EN_PIEZAS }
                 .sortedWith(cercaDeCompletarse(datos))
-                .map { Hallazgo(it, emptyList()) }
+                .map { Hallazgo(it, emptyMap()) }
         }
         val palabras = buscado.split(' ')
         return entradas
@@ -39,12 +50,12 @@ class IndiceBusqueda(objetos: List<Objeto>) {
 
     private fun evaluar(entrada: Entrada, buscado: String, palabras: List<String>, progreso: Progreso): Pair<Relevancia, Hallazgo>? {
         val objeto = entrada.objeto
-        val deAhi = entrada.piezas.filter { pieza -> palabras.all { it in pieza.lugar } }.map { it.pieza }
+        val deAhi = entrada.piezas.mapNotNull { pieza -> pieza.lugarCon(palabras)?.let { pieza.pieza to it.texto } }.toMap()
         val porNombreDePieza = entrada.piezas.filter { pieza -> palabras.all { it in pieza.nombre } }.map { it.pieza }
         val relevancia = when {
             entrada.nombre == buscado -> Relevancia.NOMBRE_COMPLETO
             entrada.nombre.startsWith(buscado) -> Relevancia.INICIO_NOMBRE
-            deAhi.any { objeto.meFalta(it, progreso) } -> Relevancia.FALTA_DE_AHI
+            deAhi.keys.any { objeto.meFalta(it, progreso) } -> Relevancia.FALTA_DE_AHI
             palabras.all { p -> entrada.palabras.any { it.startsWith(p) } } -> Relevancia.PALABRA_DEL_NOMBRE
             palabras.all { it in entrada.nombre } -> Relevancia.PARTE_DEL_NOMBRE
             porNombreDePieza.any { objeto.meFalta(it, progreso) } -> Relevancia.FALTA_PIEZA

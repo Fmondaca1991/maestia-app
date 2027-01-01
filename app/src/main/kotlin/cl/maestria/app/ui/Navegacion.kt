@@ -44,6 +44,8 @@ import androidx.navigation.toRoute
 import cl.maestria.app.EstadoApp
 import cl.maestria.app.MaestriaViewModel
 import cl.maestria.app.R
+import cl.maestria.app.datos.ListaFiltrable
+import cl.maestria.nucleo.ZonaDeFarmeo
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.Serializable
 
@@ -51,7 +53,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object RutaListos
 @Serializable data object RutaPiezas
 @Serializable data object RutaFaltan
+@Serializable data object RutaFarmeo
 @Serializable data object RutaAjustes
+@Serializable data class RutaZona(val nombre: String, val recomendable: Boolean)
 @Serializable data class RutaDetalle(val objetoId: String)
 
 private enum class Seccion(val ruta: Any, @param:StringRes val nombre: Int, @param:StringRes val titulo: Int, @param:DrawableRes val icono: Int) {
@@ -59,6 +63,7 @@ private enum class Seccion(val ruta: Any, @param:StringRes val nombre: Int, @par
     LISTOS(RutaListos, R.string.nav_listos, R.string.titulo_listos, R.drawable.ic_listos),
     PIEZAS(RutaPiezas, R.string.nav_piezas, R.string.nav_piezas, R.drawable.ic_piezas),
     FALTAN(RutaFaltan, R.string.nav_faltan, R.string.nav_faltan, R.drawable.ic_faltan),
+    FARMEO(RutaFarmeo, R.string.nav_farmeo, R.string.titulo_farmeo, R.drawable.ic_lugar),
 }
 
 @Composable
@@ -100,6 +105,7 @@ private fun Contenido(estado: EstadoApp.Listo, modelo: MaestriaViewModel) {
                         seccion != null -> stringResource(seccion.titulo)
                         destino?.hasRoute<RutaDetalle>() == true ->
                             entrada?.toRoute<RutaDetalle>()?.let { estado.porId[it.objetoId]?.objeto?.nombre }.orEmpty()
+                        destino?.hasRoute<RutaZona>() == true -> entrada?.toRoute<RutaZona>()?.nombre.orEmpty()
                         destino?.hasRoute<RutaAjustes>() == true -> stringResource(R.string.ajustes)
                         else -> ""
                     }
@@ -172,20 +178,54 @@ fun MostrarAvisos(modelo: MaestriaViewModel, avisos: SnackbarHostState) {
 private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: MaestriaViewModel, modifier: Modifier) {
     // Sin launchSingleTop: reemplazaría un detalle por otro y Volver se saltaría el primero.
     val abrir = { id: String -> if (nav.detalleActual() != id) nav.navigate(RutaDetalle(id)) }
+    val abrirZona = { zona: ZonaDeFarmeo -> nav.navigate(RutaZona(zona.nombre, zona.recomendable)) { launchSingleTop = true } }
+    val filtros by modelo.filtros.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = RutaResumen, modifier = modifier) {
         composable<RutaResumen> {
             PantallaResumen(
                 resumen = estado.resumen,
+                zonas = estado.zonas,
                 vacio = estado.datos.progresos.isEmpty() && estado.datos.puntosExtra == 0L,
                 alAbrir = abrir,
+                alAbrirZona = abrirZona,
+                alVerFarmeo = { nav.irASeccion(RutaFarmeo) },
                 alVerListos = { nav.irASeccion(RutaListos) },
                 alVerFaltan = { nav.irASeccion(RutaFaltan) },
                 alVerAjustes = { nav.navigate(RutaAjustes) { launchSingleTop = true } },
             )
         }
-        composable<RutaListos> { PantallaListos(estado, abrir, modelo::cambiarRango, modelo::masterizar) }
-        composable<RutaPiezas> { PantallaPiezas(estado, abrir) }
-        composable<RutaFaltan> { PantallaFaltan(estado, abrir, alTener = { modelo.cambiarTengo(it, true) }) }
+        composable<RutaListos> {
+            PantallaListos(
+                estado = estado,
+                filtro = filtros.getValue(ListaFiltrable.LISTOS),
+                alFiltrar = { modelo.filtrar(ListaFiltrable.LISTOS, it) },
+                alAbrir = abrir,
+                alCambiarRango = modelo::cambiarRango,
+                alMasterizar = modelo::masterizar,
+            )
+        }
+        composable<RutaPiezas> {
+            PantallaPiezas(estado, filtros.getValue(ListaFiltrable.PIEZAS), { modelo.filtrar(ListaFiltrable.PIEZAS, it) }, abrir)
+        }
+        composable<RutaFaltan> {
+            PantallaFaltan(
+                estado = estado,
+                filtroLista = filtros.getValue(ListaFiltrable.FALTAN),
+                alFiltrar = { modelo.filtrar(ListaFiltrable.FALTAN, it) },
+                alAbrir = abrir,
+                alTener = { modelo.cambiarTengo(it, true) },
+            )
+        }
+        composable<RutaFarmeo> { PantallaFarmeo(estado.zonas, abrirZona) }
+        composable<RutaZona> { entrada ->
+            val ruta = entrada.toRoute<RutaZona>()
+            PantallaZona(
+                zona = estado.zonas.find { it.nombre == ruta.nombre && it.recomendable == ruta.recomendable },
+                datos = estado.datos,
+                alAbrir = abrir,
+                alCambiarPieza = { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad, ruta.nombre) },
+            )
+        }
         composable<RutaDetalle> { entrada ->
             PantallaDetalle(
                 item = estado.porId[entrada.toRoute<RutaDetalle>().objetoId],
@@ -194,7 +234,7 @@ private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: M
                 alCambiarTengo = modelo::cambiarTengo,
                 alCambiarRango = modelo::cambiarRango,
                 alMasterizar = modelo::masterizar,
-                alCambiarPieza = modelo::cambiarPieza,
+                alCambiarPieza = { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad) },
             )
         }
         composable<RutaAjustes> { PantallaAjustes(estado, modelo::cambiarPuntosExtra, modelo::abrirArchivo, modelo::exportar) }

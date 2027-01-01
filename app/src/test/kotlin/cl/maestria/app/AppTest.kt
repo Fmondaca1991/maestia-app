@@ -1,7 +1,10 @@
 package cl.maestria.app
 
 import android.net.Uri
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
@@ -21,7 +24,11 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import cl.maestria.app.datos.FiltrosGuardados
+import cl.maestria.app.datos.ListaFiltrable
 import cl.maestria.nucleo.DatosUsuario
+import cl.maestria.nucleo.FiltroLista
+import cl.maestria.nucleo.TipoEquipo
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -42,6 +49,19 @@ class AppTest {
     private fun esperar(texto: String) = regla.waitUntil("aparece \"$texto\"", 10_000) {
         regla.onAllNodes(hasText(texto)).fetchSemanticsNodes().isNotEmpty()
     }
+
+    /** Los puntos exactos se ven al tocar el avance, en Resumen. */
+    private fun esperarPuntos(texto: String) {
+        esperar("Rango de maestría")
+        val plegado = regla.onAllNodes(hasText("Toca para ver los puntos exactos"))
+        if (plegado.fetchSemanticsNodes().isNotEmpty()) plegado.onFirst().performClick()
+        esperar(texto)
+    }
+
+    private fun objeto(nombre: String) =
+        (regla.activity.modelo.estado.value as EstadoApp.Listo).catalogo.objetos.first { it.nombre == nombre }
+
+    private fun contiene(texto: String) = hasText(texto, substring = true)
 
     private fun tocar(texto: String) {
         esperar(texto)
@@ -73,7 +93,7 @@ class AppTest {
 
     @Test
     fun `una instalacion nueva muestra rango 0`() {
-        esperar("Faltan 2.500 puntos para el rango 1")
+        esperarPuntos("Faltan 2.500 puntos para el rango 1")
         regla.onNodeWithText("0").assertIsDisplayed()
         regla.onNodeWithText("0 puntos en total").assertIsDisplayed()
         regla.onNodeWithText("Te falta 1 arma de 3.000 puntos.").performScrollTo().assertIsDisplayed()
@@ -92,10 +112,10 @@ class AppTest {
         tocarIcono("Marcar Braton Prime como masterizado")
         esperarDatos { it.progresos.values.single().rangoAlcanzado == 30 }
         tocar("Resumen")
-        esperar("3.000 puntos en total")
+        esperarPuntos("3.000 puntos en total")
 
         tocarIcono("Deshacer")
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         assertEquals(0, datos().progresos.values.single().rangoAlcanzado)
         assertTrue(datos().progresos.values.single().tengo)
     }
@@ -148,21 +168,21 @@ class AppTest {
 
     @Test
     fun `los puntos extra suben el rango y se pueden deshacer`() {
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         tocarIcono("Ajustes")
         esperar("Exportar respaldo")
         regla.onNode(hasText("0") and hasSetTextAction()).performTextReplacement("10000")
         tocar("Guardar")
         esperarDatos { it.puntosExtra == 10_000L }
         tocarIcono("Volver")
-        esperar("Faltan 12.500 puntos para el rango 3")
+        esperarPuntos("Faltan 12.500 puntos para el rango 3")
         tocarIcono("Deshacer")
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
     }
 
     @Test
     fun `importar muestra el resumen antes de aplicar y se puede deshacer`() {
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         val texto = """{"formato":1,"puntosTotales":12000,"masterizados":["rhíno","Inventado"],"enProgreso":[{"nombre":"Kuva Bramma","rango":30}]}"""
         regla.activity.modelo.abrirArchivo(Uri.fromFile(archivo(texto)))
         esperar("Revisar importación")
@@ -172,18 +192,18 @@ class AppTest {
         assertEquals("todavía no debe guardar nada", DatosUsuario(), datos())
 
         tocar("Aplicar")
-        esperar("12.000 puntos en total")
+        esperarPuntos("12.000 puntos en total")
         assertEquals(3_000L, datos().puntosExtra)
         tocarIcono("Deshacer")
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         assertEquals(DatosUsuario(), datos())
     }
 
     @Test
     fun `un archivo danado no cambia nada`() {
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         regla.activity.modelo.cambiarPuntosExtra(700)
-        esperar("700 puntos en total")
+        esperarPuntos("700 puntos en total")
         regla.activity.modelo.abrirArchivo(Uri.fromFile(archivo("""{"formato":1,"masterizados":["Rhino"""")))
         regla.waitUntil(10_000) { regla.onAllNodes(hasText("No se importó nada", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(DatosUsuario(puntosExtra = 700), datos())
@@ -191,7 +211,7 @@ class AppTest {
 
     @Test
     fun `exportar, borrar e importar deja todo igual`() {
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         val modelo = regla.activity.modelo
         val ejemplo = """{"formato":1,"puntosExtra":70,"enProgreso":[{"nombre":"Rhino","rango":30,"tengo":false},{"nombre":"Lex","rango":4}],
             "piezas":[{"nombre":"Chroma","tengo":[{"pieza":"Neurópticas de Volt"}]}]}"""
@@ -217,7 +237,7 @@ class AppTest {
 
     @Test
     fun `el widget abre el detalle, con la app ya abierta y una sola vez`() {
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         val objetos = (regla.activity.modelo.estado.value as EstadoApp.Listo).catalogo.objetos
         val intent = MainActivity.intent(regla.activity, objetos.first { it.nombre == "Kuva Bramma" }.id)
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -226,9 +246,111 @@ class AppTest {
         esperar("Rango 0 de 40")
         regla.onNodeWithText("Kuva Bramma").assertIsDisplayed()
         tocarIcono("Volver")
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
         regla.activityRule.scenario.recreate()
-        esperar("0 puntos en total")
+        esperarPuntos("0 puntos en total")
+    }
+
+    @Test
+    fun `el avance se muestra en porcentaje y los puntos al tocarlo`() {
+        esperar("Rango de maestría")
+        regla.activity.modelo.cambiarPuntosExtra(2_250_000 + 147_499)
+        regla.waitUntil(10_000) { regla.onAllNodes(contiene("Rango 30 + 99 % para Legendario 1")).fetchSemanticsNodes().isNotEmpty() }
+        regla.onAllNodes(contiene("2.397.499 puntos")).assertCountEquals(0)
+        esperarPuntos("2.397.499 puntos en total")
+        regla.onNodeWithText("Ocultar los puntos").assertDoesNotExist()
+        regla.onNode(contiene("Rango 30 + 99 %")).performClick()
+        regla.waitUntil(10_000) { regla.onAllNodes(contiene("2.397.499 puntos")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun `los filtros se combinan, cuentan y se recuerdan`() {
+        tocar("Faltan")
+        tocar("Tipo")
+        esperar("Cuerpo a cuerpo")
+        // Cada opción dice cuántos hay: 68 warframes y 53 prime, menos uno que ya no se puede obtener.
+        regla.onNode(isToggleable() and contiene("Warframes")).assert(contiene("120")).performClick().assertIsOn()
+        regla.onNode(isToggleable() and contiene("Modulares")).performClick().assertIsOn()
+        regla.onNodeWithText("Quitar este filtro").assertIsDisplayed()
+        val filtro = regla.activity.modelo.filtros.value.getValue(ListaFiltrable.FALTAN)
+        assertEquals(setOf(TipoEquipo.WARFRAMES, TipoEquipo.MODULARES), filtro.tipos)
+
+        regla.runOnUiThread { regla.activity.modelo.filtrar(ListaFiltrable.FALTAN, filtro.copy(zonas = setOf("Fobos"))) }
+        regla.waitUntil(10_000) { regla.onAllNodes(hasText("Ash")).fetchSemanticsNodes().isEmpty() }
+        regla.onNodeWithText("Mag").assertIsDisplayed()
+
+        // Otra lista no cambia, y la selección sigue al abrir la app de nuevo.
+        val deNuevo = FiltrosGuardados(regla.activity).leer()
+        assertEquals(FiltroLista(filtro.tipos, setOf("Fobos")), deNuevo[ListaFiltrable.FALTAN])
+        assertEquals(FiltroLista(), deNuevo[ListaFiltrable.PIEZAS])
+    }
+
+    @Test
+    fun `listos y piezas se filtran por tipo y ubicacion`() {
+        esperar("Rango de maestría")
+        val modelo = regla.activity.modelo
+        modelo.cambiarTengo(objeto("Rhino"), true)
+        modelo.cambiarTengo(objeto("Lex"), true)
+        val aklex = objeto("Aklex")
+        modelo.cambiarPieza(aklex, aklex.piezas.single { it.nombre == "Plano" }, 1)
+        esperarDatos { it.progresos.size == 3 }
+
+        regla.runOnUiThread { modelo.filtrar(ListaFiltrable.LISTOS, FiltroLista(zonas = setOf("Venus"))) }
+        tocar("Listos")
+        esperar("Rhino")
+        regla.onAllNodes(hasText("Lex")).assertCountEquals(0)
+        regla.runOnUiThread { modelo.filtrar(ListaFiltrable.LISTOS, FiltroLista(setOf(TipoEquipo.MODULARES))) }
+        esperar("Nada coincide con estos filtros.")
+
+        // Lo que falta de Aklex no está en el Mercado: el plano ya lo tengo.
+        regla.runOnUiThread { modelo.filtrar(ListaFiltrable.PIEZAS, FiltroLista(zonas = setOf("Mercado"))) }
+        tocar("Piezas")
+        esperar("Nada coincide con estos filtros.")
+        regla.onNodeWithText("Mercado").assertIsDisplayed()
+    }
+
+    @Test
+    fun `desde resumen a una zona, marcar una pieza avisa lo que queda y se deshace`() {
+        esperar("Dónde farmear")
+        val zonas = (regla.activity.modelo.estado.value as EstadoApp.Listo).zonas
+        val mejores = zonas.take(3)
+        for (zona in mejores) regla.onNodeWithText("${zona.nombre}: ${zona.objetos.size} objetos pendientes").performScrollTo().assertIsDisplayed()
+        regla.onNodeWithText("Ver todas las zonas").performScrollTo().performClick()
+        esperar("Farmear")
+        val lista = hasScrollToNodeAction()
+        regla.onNode(lista).performScrollToNode(hasText("No se pueden ir a buscar ahora: bóveda y eventos"))
+        regla.onNode(lista).performScrollToNode(hasText("Venus"))
+        regla.onNodeWithText("Venus").performClick()
+
+        val venus = zonas.single { it.nombre == "Venus" }
+        val (rhino, piezas) = venus.objetos.single { it.objeto.nombre == "Rhino" }
+        // Deja Rhino a una pieza de completarse.
+        val (ultima, otras) = rhino.piezas.partition { it == piezas.last().pieza }
+        for (pieza in otras) regla.activity.modelo.cambiarPieza(rhino, pieza, pieza.cantidad)
+        esperarDatos { it.progreso(rhino.id).piezas.size == otras.size }
+        regla.onNode(lista).performScrollToNode(hasText("Rhino"))
+        regla.onNode(hasText("Rhino") and hasText("Última pieza")).assertIsDisplayed()
+        regla.onNode(isToggleable() and contiene(ultima.single().nombre) and contiene("Fossa")).performClick()
+        val quedan = venus.objetos.size - 1
+        regla.waitUntil(10_000) {
+            regla.onAllNodes(contiene("En Venus te quedan $quedan objetos pendientes")).fetchSemanticsNodes().isNotEmpty()
+        }
+        regla.onAllNodes(hasText("Rhino")).assertCountEquals(0)
+        regla.onNodeWithText("Deshacer").performClick()
+        regla.waitUntil(10_000) { regla.onAllNodes(hasText("Rhino") and hasText("Última pieza")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `las reliquias se juntan y se separan por era al abrirlas`() {
+        tocar("Farmear")
+        esperar("Mercado")
+        val reliquias = (regla.activity.modelo.estado.value as EstadoApp.Listo).zonas.single { it.nombre == "Reliquias" }
+        regla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Reliquias"))
+        regla.onNodeWithText("Reliquias").performClick()
+        for (era in reliquias.partes) {
+            regla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("${era.nombre} (${era.objetos.size})"))
+        }
+        assertEquals(4, reliquias.partes.size)
     }
 }
 
@@ -245,7 +367,7 @@ class AbrirDesdeWidgetTest {
         ActivityScenario.launch<MainActivity>(MainActivity.intent(app, id)).use {
             regla.waitUntil(10_000) { regla.onAllNodes(hasText("Rango 0 de 40")).fetchSemanticsNodes().isNotEmpty() }
             regla.onNodeWithContentDescription("Volver").performClick()
-            regla.waitUntil(10_000) { regla.onAllNodes(hasText("0 puntos en total")).fetchSemanticsNodes().isNotEmpty() }
+            regla.waitUntil(10_000) { regla.onAllNodes(hasText("Toca para ver los puntos exactos")).fetchSemanticsNodes().isNotEmpty() }
         }
     }
 }

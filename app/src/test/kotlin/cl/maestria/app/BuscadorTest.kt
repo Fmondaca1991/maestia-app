@@ -117,6 +117,19 @@ class BuscadorTest {
     }
 
     @Test
+    fun `el buscador se filtra por tipo y ubicacion, y avisa lo que queda en la zona`() = abrir {
+        buscar("rhino")
+        esperar("Rhino Prime")
+        regla.onNodeWithText("Ubicación").performClick()
+        regla.onNode(isToggleable() and hasText("Venus")).performClick()
+        regla.waitUntil(10_000) { regla.onAllNodes(hasText("Rhino Prime")).fetchSemanticsNodes().isEmpty() }
+        regla.onNodeWithText("Rhino").performClick()
+        esperar("Me faltan")
+        regla.onNode(isToggleable() and hasText("Chasis")).performClick()
+        esperar("En Venus te quedan")
+    }
+
+    @Test
     fun `vacio muestra lo mas cerca de completarse y sigue los cambios de afuera`() {
         val aklex = objeto("Aklex")
         guardar(DatosUsuario(mapOf(aklex.id to Progreso(piezas = mapOf(aklex.piezas.first().nombre to 1)))))

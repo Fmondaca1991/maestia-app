@@ -17,6 +17,8 @@
     <string name="nav_listos">Listos</string>
     <string name="nav_piezas">Piezas</string>
     <string name="nav_faltan">Faltan</string>
+    <string name="nav_farmeo">Farmear</string>
+    <string name="titulo_farmeo">Dónde farmear</string>
     <string name="ajustes">Ajustes</string>
     <string name="titulo_listos">Listos para subir</string>
 
@@ -49,6 +51,15 @@
     <string name="bajar_uno">Bajar uno</string>
 
     <!-- Resumen -->
+    <string name="rango_nombre">Rango %1$d</string>
+    <string name="legendario_nombre">Legendario %1$d</string>
+    <string name="rango_en_frase">rango %1$d</string>
+    <string name="avance">%1$s + %2$d %% para %3$s</string>
+    <string name="toca_para_puntos">Toca para ver los puntos exactos</string>
+    <string name="ver_puntos">Ver los puntos exactos</string>
+    <string name="ocultar_puntos">Ocultar los puntos</string>
+    <string name="puntos_proyectados">%1$s puntos si subes todo tu equipo</string>
+    <string name="llegarias_a">Llegarías a %1$s + %2$d %%.</string>
     <string name="rango_de_maestria">Rango de maestría</string>
     <string name="puntos_totales">%1$s puntos en total</string>
     <string name="puntos_para_siguiente">Faltan %1$s puntos para el rango %2$s</string>
@@ -83,7 +94,6 @@
     </plurals>
     <string name="ver_listos">Ver listos para subir</string>
     <string name="subiendo_todo">Subiendo todo lo que tienes</string>
-    <string name="llegarias_a">Llegarías al rango %1$s, con %2$s puntos.</string>
     <string name="nada_por_subir">No tienes objetos por subir.</string>
     <string name="inicio_titulo">Parte por tu inventario</string>
     <string name="inicio_texto">Marca lo que tienes en Faltan, o importa un archivo desde Ajustes. El rango se calcula solo.</string>
@@ -101,7 +111,6 @@
     <!-- Faltan -->
     <string name="buscar">Buscar por nombre</string>
     <string name="borrar_busqueda">Borrar búsqueda</string>
-    <string name="filtro_grupo">Todos los grupos</string>
     <string name="filtro_prime">Prime y no prime</string>
     <string name="solo_prime">Solo prime</string>
     <string name="sin_prime">Sin prime</string>
@@ -111,6 +120,48 @@
     <string name="no_obtenibles">Incluir no obtenibles</string>
     <string name="grupo_con_cantidad">%1$s (%2$s)</string>
     <string name="en_otras_listas">En otras listas</string>
+
+    <!-- Filtros por tipo y ubicación -->
+    <string name="filtro_tipo">Tipo</string>
+    <string name="filtro_zona">Ubicación</string>
+    <string name="filtro_varios">%1$s +%2$d</string>
+    <string name="filtro_quitar">Quitar este filtro</string>
+    <string name="vacio_filtros">Nada coincide con estos filtros.</string>
+    <string name="tipo_warframes">Warframes</string>
+    <string name="tipo_primarias">Primarias</string>
+    <string name="tipo_secundarias">Secundarias</string>
+    <string name="tipo_cuerpo_a_cuerpo">Cuerpo a cuerpo</string>
+    <string name="tipo_companeros">Compañeros</string>
+    <string name="tipo_archwing">Archwing y Necramechs</string>
+    <string name="tipo_modulares">Modulares</string>
+    <string name="tipo_otros">Otros</string>
+
+    <!-- Dónde farmear -->
+    <plurals name="objetos_pendientes">
+        <item quantity="one">%1$d objeto pendiente</item>
+        <item quantity="many">%1$d de objetos pendientes</item>
+        <item quantity="other">%1$d objetos pendientes</item>
+    </plurals>
+    <plurals name="zona_con_pendientes">
+        <item quantity="one">%1$s: %2$d objeto pendiente</item>
+        <item quantity="many">%1$s: %2$d de objetos pendientes</item>
+        <item quantity="other">%1$s: %2$d objetos pendientes</item>
+    </plurals>
+    <plurals name="se_completan">
+        <item quantity="one">%1$d se completa con una sola pieza</item>
+        <item quantity="many">%1$d se completan con una sola pieza</item>
+        <item quantity="other">%1$d se completan con una sola pieza</item>
+    </plurals>
+    <plurals name="te_quedan">
+        <item quantity="one">En %1$s te queda %2$d objeto pendiente</item>
+        <item quantity="many">En %1$s te quedan %2$d de objetos pendientes</item>
+        <item quantity="other">En %1$s te quedan %2$d objetos pendientes</item>
+    </plurals>
+    <string name="zonas_aparte">No se pueden ir a buscar ahora: bóveda y eventos</string>
+    <string name="ultima_pieza">Última pieza</string>
+    <string name="ver_zonas">Ver todas las zonas</string>
+    <string name="vacio_farmeo">No te falta ninguna pieza con ubicación conocida.</string>
+    <string name="vacio_zona">Ya no te falta nada de aquí.</string>
 
     <!-- Detalle -->
     <string name="no_obtenible">Ya no se puede obtener</string>
@@ -151,17 +202,18 @@
     <string name="widget_buscador_nombre">Buscador</string>
     <string name="widget_buscador_descripcion">Busca objetos, piezas y lugares desde la pantalla de inicio</string>
     <string name="widget_rango">Rango</string>
-    <string name="widget_faltan_pts">Faltan %1$s pts</string>
-    <string name="widget_faltan_puntos">Faltan %1$s puntos</string>
+    <string name="widget_legendario">Legendario</string>
+    <string name="widget_porcentaje">+ %1$d %%</string>
+    <string name="widget_avance">+ %1$d %% para %2$s</string>
     <plurals name="widget_objetos">
-        <item quantity="one">%1$d objeto</item>
-        <item quantity="many">%1$d de objetos</item>
-        <item quantity="other">%1$d objetos</item>
+        <item quantity="one">Falta %1$d objeto</item>
+        <item quantity="many">Faltan %1$d de objetos</item>
+        <item quantity="other">Faltan %1$d objetos</item>
     </plurals>
     <plurals name="widget_armas">
-        <item quantity="one">%1$d arma de 3.000</item>
-        <item quantity="many">%1$d de armas de 3.000</item>
-        <item quantity="other">%1$d armas de 3.000</item>
+        <item quantity="one">Falta %1$d arma de 3.000</item>
+        <item quantity="many">Faltan %1$d de armas de 3.000</item>
+        <item quantity="other">Faltan %1$d armas de 3.000</item>
     </plurals>
     <plurals name="widget_armas_mas">
         <item quantity="one">%1$s y %2$d arma más</item>
