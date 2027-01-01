@@ -62,7 +62,7 @@ class WidgetTest {
     fun iniciarWorkManager() = WorkManagerTestInitHelper.initializeTestWorkManager(app)
     private val grande = DpSize(340.dp, 330.dp)
 
-    private fun objetos(): List<Objeto> = runBlocking { app.catalogo()!!.objetos }
+    private fun objetos(): List<Objeto> = runBlocking { app.objetos() }
 
     private fun objeto(nombre: String) = objetos().first { it.nombre == nombre }
 
@@ -282,6 +282,23 @@ class WidgetTest {
         runBlocking { deshacer(idDe(lista), app.repositorio.leer().ultimoCambio!!.id) }
         esperarEnInicio(rango, "0")
         esperarEnInicio(lista, "Por subir (1)")
+    }
+
+    @Test
+    fun `los widgets del inicio muestran solos lo que trae un catalogo nuevo`() {
+        // Un respaldo puede traer un objeto que este catálogo todavía no conoce.
+        val guardados = DatosUsuario(mapOf(ID_NUEVO to Progreso(tengo = true, rangoAlcanzado = 29)))
+        runBlocking { app.repositorio.modificar("carga") { guardados } }
+        val rango = agregar(RangoWidgetReceiver())
+        val lista = agregar(PorSubirWidgetReceiver())
+        esperarEnInicio(rango, "0")
+        esperarEnInicio(lista, "Por subir (0)")
+
+        val incluido = app.assets.open("catalogo.json").bufferedReader().use { it.readText() }
+        runBlocking { app.catalogo.actualizar(incluido.conObjetoNuevo(app.catalogo.actual()!!.catalogo.version + 1)) }
+        esperarEnInicio(rango, "1")
+        esperarEnInicio(lista, "Por subir (1)")
+        assertEquals(guardados, runBlocking { app.repositorio.leer().datos })
     }
 
     @Test

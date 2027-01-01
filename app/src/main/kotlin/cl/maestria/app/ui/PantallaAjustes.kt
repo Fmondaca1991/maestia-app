@@ -37,7 +37,15 @@ import java.time.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PantallaAjustes(estado: EstadoApp.Listo, alGuardarPuntos: (Long) -> Unit, alImportar: (Uri) -> Unit, alExportar: (Uri) -> Unit) {
+fun PantallaAjustes(
+    estado: EstadoApp.Listo,
+    actualizando: Boolean,
+    alGuardarPuntos: (Long) -> Unit,
+    alImportar: (Uri) -> Unit,
+    alExportar: (Uri) -> Unit,
+    alActualizar: () -> Unit,
+    alAgregar: () -> Unit,
+) {
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(alImportar) }
     val crear = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(alExportar) }
 
@@ -60,6 +68,13 @@ fun PantallaAjustes(estado: EstadoApp.Listo, alGuardarPuntos: (Long) -> Unit, al
             val cantidad = estado.catalogo.objetos.size
             Text(stringResource(R.string.catalogo_version, estado.catalogo.version, estado.catalogo.fecha))
             Text(pluralStringResource(R.plurals.objetos_en_catalogo, cantidad, formatear(cantidad)))
+            Text(stringResource(R.string.catalogo_nota))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(alActualizar, enabled = !actualizando) {
+                    Text(stringResource(if (actualizando) R.string.actualizando else R.string.actualizar_ahora))
+                }
+                OutlinedButton(alAgregar) { Text(stringResource(R.string.agregar_a_mano)) }
+            }
         }
         Tarjeta(stringResource(R.string.app_titulo)) { Text(BuildConfig.VERSION_NAME) }
     }

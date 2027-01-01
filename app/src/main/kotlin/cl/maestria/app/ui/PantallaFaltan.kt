@@ -33,7 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import cl.maestria.app.EstadoApp
 import cl.maestria.app.ObjetoConProgreso
@@ -158,7 +162,7 @@ private fun FilaObjeto(item: ObjetoConProgreso, alAbrir: (String) -> Unit, alTen
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(objeto.nombre, style = MaterialTheme.typography.bodyLarge)
+            Text(conNuevo(item), style = MaterialTheme.typography.bodyLarge)
             val detalles = listOfNotNull(
                 stringResource(item.estado.nombre).takeIf { alTener == null },
                 stringResource(R.string.maestria_requerida, objeto.maestriaRequerida).takeIf { objeto.maestriaRequerida > 0 },
@@ -182,6 +186,17 @@ private fun FilaObjeto(item: ObjetoConProgreso, alAbrir: (String) -> Unit, alTen
         }
     }
     HorizontalDivider()
+}
+
+/** El nombre, con la marca "Nuevo" si llegó con la última actualización del catálogo. */
+@Composable
+fun conNuevo(item: ObjetoConProgreso): AnnotatedString {
+    val marca = stringResource(R.string.nuevo)
+    val color = MaterialTheme.colorScheme.tertiary
+    return buildAnnotatedString {
+        append(item.objeto.nombre)
+        if (item.nuevo) withStyle(SpanStyle(color)) { append("  $marca") }
+    }
 }
 
 val Estado.nombre: Int

@@ -54,7 +54,7 @@ class ElegirGrupoActivity : ComponentActivity() {
 
     private suspend fun cargar(widget: GlanceId): GruposPorSubir {
         val app = application as MaestriaApp
-        val objetos = app.catalogo()?.objetos.orEmpty()
+        val objetos = app.objetos()
         val datos = app.repositorio.leer().datos
         val porSubir = calcularResumen(objetos, datos.progresos, datos.puntosExtra).porSubir.groupingBy { it.objeto.grupo }.eachCount()
         return GruposPorSubir(

@@ -8,6 +8,8 @@ App Android personal de maestría para Warframe. El encargo completo está en `E
 ./gradlew test lint assembleDebug                          # lo mismo que corre el workflow de pruebas
 ./gradlew :nucleo:test                                     # solo reglas de cálculo y catálogo
 ./gradlew :nucleo:test --tests "cl.maestria.nucleo.RangosTest"
+python3 probar_catalogo.py                                 # generador (con PAQUETE=…/package) y validación
+.github/scripts/probar_firma.sh <apk sin firmar> <versionCode> <versionName>
 ```
 
 Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataforma que falte. La APK queda en `app/build/outputs/apk/debug/`.
@@ -17,7 +19,8 @@ Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataf
 - `nucleo/`: Kotlin puro, sin Android. Reglas de cálculo, estados, catálogo, filtros, deshacer y formato de respaldo. Todo cambio aquí lleva prueba.
 - `app/`: Compose y Material 3. `datos/` tiene la base Room y el repositorio; `ui/`, las pantallas; `widget/`, los tres widgets de Glance. `BuscadorActivity` es el buscador rápido, en una tarea propia. La compilación copia `catalogo.json` de la raíz a la APK; no lo dupliques a mano.
 - `ejemplos/carga-inicial.json`: datos ficticios para importar. Una prueba revisa que se reconozca completo.
-- `generar_catalogo.py`: genera `catalogo.json`. No edites el JSON a mano.
+- `generar_catalogo.py`: genera `catalogo.json`. No edites el JSON a mano. `validar_catalogo.py` decide si se puede publicar.
+- `.github/workflows/`: `pruebas.yml` en cada pull request, `catalogo.yml` cada semana y `version.yml` a mano. La firma está en `.github/scripts/firmar.sh`.
 
 ## Reglas
 
@@ -50,3 +53,8 @@ Necesita JDK 21 y el SDK de Android (`ANDROID_HOME`); Gradle baja solo la plataf
 - "Pendiente" en una zona es una pieza que me falta de un objeto que no tengo ni mastericé (`meFalta`). Solo en Listos la ubicación mira todas las piezas, porque ahí ya no falta ninguna.
 - El porcentaje sale de `porcentajeHaciaSiguiente`, con enteros. No lo calcules desde la fracción de la barra: redondearía a 100 %.
 - Los filtros por tipo y ubicación se guardan por lista en `FiltrosGuardados`, fuera de la base: no van en el respaldo ni se deshacen.
+- El catálogo en uso sale de `CatalogoLocal`: el de la APK o el descargado, el que tenga mayor versión. Obsérvalo con `cambios`; no guardes una copia, porque puede cambiar con la app abierta.
+- `revisarActualizacion` decide en la app si un catálogo descargado sirve. Uno que pierde objetos o lugares se rechaza aunque se lea bien.
+- Los objetos agregados a mano van en `DatosUsuario.propios`, con id `propio/…`. Para sumar o listar usa `conPropios`, no solo los del catálogo.
+- El catálogo cambia solo cada semana: una prueba no puede depender de cuántos objetos o zonas trae.
+- En los workflows, los secretos llegan solo al paso que firma. No los pases a Gradle ni los pongas a nivel de trabajo.

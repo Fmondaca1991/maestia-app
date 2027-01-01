@@ -44,6 +44,8 @@ import cl.maestria.app.R
 import cl.maestria.app.formatear
 import cl.maestria.app.nombreRango
 import cl.maestria.app.textoAvance
+import cl.maestria.nucleo.Objeto
+import cl.maestria.nucleo.ParaUnir
 import cl.maestria.nucleo.PorSubir
 import cl.maestria.nucleo.Resumen
 import cl.maestria.nucleo.SeccionZona
@@ -59,7 +61,11 @@ private const val ZONAS_VISIBLES = 3
 fun PantallaResumen(
     resumen: Resumen,
     zonas: List<ZonaDeFarmeo>,
+    nuevos: List<Objeto>,
+    porUnir: List<ParaUnir>,
     vacio: Boolean,
+    alMarcarVistos: () -> Unit,
+    alUnir: (ParaUnir) -> Unit,
     alAbrir: (String) -> Unit,
     alAbrirZona: (ZonaDeFarmeo) -> Unit,
     alVerFarmeo: () -> Unit,
@@ -81,6 +87,20 @@ fun PantallaResumen(
                 }
             }
         }
+        if (nuevos.isNotEmpty()) {
+            Tarjeta(pluralStringResource(R.plurals.objetos_nuevos, nuevos.size, nuevos.size)) {
+                for (objeto in nuevos.take(OBJETOS_VISIBLES)) {
+                    Text(
+                        objeto.nombre,
+                        Modifier.fillMaxWidth().clickable { alAbrir(objeto.id) }.heightIn(min = 48.dp).wrapContentHeight(),
+                    )
+                }
+                val resto = nuevos.size - OBJETOS_VISIBLES
+                if (resto > 0) Text(pluralStringResource(R.plurals.y_mas, resto, resto))
+                TextButton(alMarcarVistos) { Text(stringResource(R.string.entendido)) }
+            }
+        }
+        for (par in porUnir) TarjetaUnir(par, alUnir)
         Tarjeta(stringResource(R.string.para_llegar_a, etiquetaRango(resumen.rango + 1))) {
             Faltante(resumen, alAbrir)
             if (resumen.porSubir.isNotEmpty()) TextButton(alVerListos) { Text(stringResource(R.string.ver_listos)) }

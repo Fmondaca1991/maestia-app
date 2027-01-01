@@ -58,6 +58,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object RutaFaltan
 @Serializable data object RutaFarmeo
 @Serializable data object RutaAjustes
+@Serializable data object RutaAgregar
 @Serializable data class RutaZona(val nombre: String, val seccion: String)
 @Serializable data class RutaDetalle(val objetoId: String)
 
@@ -110,6 +111,7 @@ private fun Contenido(estado: EstadoApp.Listo, modelo: MaestriaViewModel) {
                             entrada?.toRoute<RutaDetalle>()?.let { estado.porId[it.objetoId]?.objeto?.nombre }.orEmpty()
                         destino?.hasRoute<RutaZona>() == true -> entrada?.toRoute<RutaZona>()?.nombre.orEmpty()
                         destino?.hasRoute<RutaAjustes>() == true -> stringResource(R.string.ajustes)
+                        destino?.hasRoute<RutaAgregar>() == true -> stringResource(R.string.agregar_titulo)
                         else -> ""
                     }
                     Text(titulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -201,6 +203,10 @@ private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: M
             PantallaResumen(
                 resumen = estado.resumen,
                 zonas = estado.zonas,
+                nuevos = estado.nuevos,
+                porUnir = estado.porUnir,
+                alMarcarVistos = modelo::marcarVistos,
+                alUnir = modelo::unir,
                 vacio = estado.datos.progresos.isEmpty() && estado.datos.puntosExtra == 0L,
                 alAbrir = abrir,
                 alAbrirZona = abrirZona,
@@ -243,17 +249,46 @@ private fun Pantallas(nav: NavHostController, estado: EstadoApp.Listo, modelo: M
             )
         }
         composable<RutaDetalle> { entrada ->
+            val id = entrada.toRoute<RutaDetalle>().objetoId
             PantallaDetalle(
-                item = estado.porId[entrada.toRoute<RutaDetalle>().objetoId],
+                item = estado.porId[id],
                 porId = estado.porId,
                 alAbrir = abrir,
                 alCambiarTengo = modelo::cambiarTengo,
                 alCambiarRango = modelo::cambiarRango,
                 alMasterizar = modelo::masterizar,
                 alCambiarPieza = { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad) },
+                porUnir = estado.porUnir.find { it.propio.id == id },
+                // El objeto agregado a mano deja de existir: se cambia su pantalla por la del catálogo.
+                alUnir = {
+                    modelo.unir(it)
+                    nav.popBackStack()
+                    abrir(it.delCatalogo.id)
+                },
+                alQuitar = {
+                    modelo.quitarPropio(it)
+                    nav.popBackStack()
+                },
             )
         }
-        composable<RutaAjustes> { PantallaAjustes(estado, modelo::cambiarPuntosExtra, modelo::abrirArchivo, modelo::exportar) }
+        composable<RutaAjustes> {
+            val actualizando by modelo.actualizando.collectAsStateWithLifecycle()
+            PantallaAjustes(
+                estado = estado,
+                actualizando = actualizando,
+                alGuardarPuntos = modelo::cambiarPuntosExtra,
+                alImportar = modelo::abrirArchivo,
+                alExportar = modelo::exportar,
+                alActualizar = modelo::actualizarCatalogo,
+                alAgregar = { nav.navigate(RutaAgregar) { launchSingleTop = true } },
+            )
+        }
+        composable<RutaAgregar> {
+            PantallaAgregar(estado.catalogo.objetos) {
+                modelo.agregarPropio(it)
+                nav.popBackStack()
+            }
+        }
     }
 
     // Va después de NavHost, que es quien define los destinos.

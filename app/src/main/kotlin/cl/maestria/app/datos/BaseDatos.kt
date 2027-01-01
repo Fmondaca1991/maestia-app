@@ -1,5 +1,6 @@
 package cl.maestria.app.datos
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -24,6 +25,16 @@ data class PiezaFila(
     val cantidad: Int,
 )
 
+/** Objeto agregado a mano, mientras no venga en el catálogo. */
+@Entity(tableName = "propio")
+data class PropioFila(
+    @PrimaryKey val id: String,
+    val nombre: String,
+    val grupo: String,
+    val puntosPorRango: Int,
+    val rangoMax: Int,
+)
+
 /** Tabla de una sola fila. */
 @Entity(tableName = "ajustes")
 data class AjustesFila(
@@ -46,6 +57,15 @@ interface MaestriaDao {
 
     @Query("SELECT * FROM pieza")
     suspend fun piezas(): List<PiezaFila>
+
+    @Query("SELECT * FROM propio ORDER BY id")
+    suspend fun propios(): List<PropioFila>
+
+    @Upsert
+    suspend fun guardar(propio: PropioFila)
+
+    @Query("DELETE FROM propio WHERE id = :id")
+    suspend fun borrarPropio(id: String)
 
     @Query("SELECT * FROM ajustes WHERE id = 1")
     suspend fun ajustes(): AjustesFila?
@@ -79,8 +99,10 @@ interface MaestriaDao {
 }
 
 @Database(
-    entities = [ProgresoFila::class, PiezaFila::class, AjustesFila::class, HistorialFila::class],
-    version = 1,
+    entities = [ProgresoFila::class, PiezaFila::class, PropioFila::class, AjustesFila::class, HistorialFila::class],
+    version = 2,
+    // De 1 a 2 solo se agrega la tabla "propio": Room compara los esquemas guardados y la crea.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class BaseDatos : RoomDatabase() {
     abstract fun dao(): MaestriaDao

@@ -29,6 +29,9 @@
     <string name="cambio_masterizado">%1$s: masterizado</string>
     <string name="cambio_pieza">%1$s: %2$s %3$d de %4$d</string>
     <string name="cambio_puntos_extra">Puntos extra: %1$s</string>
+    <string name="cambio_agregado">%1$s: agregado a mano</string>
+    <string name="cambio_quitado">%1$s: quitado</string>
+    <string name="cambio_unido">%1$s: unido con el del catálogo</string>
     <string name="cambio_importacion">Importación aplicada</string>
 
     <!-- Objetos -->
@@ -204,6 +207,40 @@
         <item quantity="many">%1$s de objetos</item>
         <item quantity="other">%1$s objetos</item>
     </plurals>
+    <string name="catalogo_nota">La app lo revisa sola una vez por semana. Actualizarlo agrega objetos y lugares, y nunca cambia tu progreso.</string>
+    <string name="actualizar_ahora">Actualizar ahora</string>
+    <string name="actualizando">Actualizando…</string>
+    <string name="catalogo_al_dia">Ya tienes el catálogo más reciente.</string>
+    <string name="catalogo_sin_conexion">No se pudo descargar el catálogo. Sigues usando el que tenías.</string>
+    <string name="catalogo_rechazado">No se usó el catálogo descargado: %1$s. Sigues usando el que tenías.</string>
+    <string name="catalogo_sin_objetos_nuevos">Catálogo actualizado a la versión %1$d, sin objetos nuevos.</string>
+    <plurals name="catalogo_con_nuevos">
+        <item quantity="one">Catálogo actualizado a la versión %1$d: %2$d objeto nuevo.</item>
+        <item quantity="many">Catálogo actualizado a la versión %1$d: %2$d de objetos nuevos.</item>
+        <item quantity="other">Catálogo actualizado a la versión %1$d: %2$d objetos nuevos.</item>
+    </plurals>
+    <plurals name="objetos_nuevos">
+        <item quantity="one">%1$d objeto nuevo en el catálogo</item>
+        <item quantity="many">%1$d de objetos nuevos en el catálogo</item>
+        <item quantity="other">%1$d objetos nuevos en el catálogo</item>
+    </plurals>
+    <string name="nuevo">Nuevo</string>
+    <string name="entendido">Entendido, quitar la marca</string>
+    <string name="agregar_a_mano">Agregar un objeto a mano</string>
+    <string name="agregar_titulo">Agregar objeto</string>
+    <string name="agregar_nota">Úsalo si salió algo nuevo y todavía no está en el catálogo. Cuando llegue, podrás unirlos sin perder tu progreso.</string>
+    <string name="agregar">Agregar</string>
+    <string name="nombre">Nombre</string>
+    <string name="nombre_repetido">Ya existe un objeto con ese nombre</string>
+    <string name="grupo">Grupo</string>
+    <string name="puntos_por_rango">Puntos por rango</string>
+    <string name="puntos_arma">100, como un arma</string>
+    <string name="puntos_warframe">200, como un warframe</string>
+    <string name="rango_maximo">Rango máximo</string>
+    <string name="quitar_propio">Quitar este objeto</string>
+    <string name="unir_titulo">%1$s ya está en el catálogo</string>
+    <string name="unir_nota">Lo habías agregado a mano. Al unirlos, tu rango y si lo tienes pasan al objeto del catálogo.</string>
+    <string name="unir">Unir</string>
     <string name="app_titulo">Versión de la app</string>
 
     <!-- Widgets -->

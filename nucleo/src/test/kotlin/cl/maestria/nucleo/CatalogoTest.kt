@@ -66,9 +66,10 @@ class CatalogoTest {
     fun `los lugares del repositorio se leen todos con su tipo`() {
         val texto = File(System.getProperty("catalogo")).readText()
         val lugares = leerCatalogo(texto).objetos.flatMap { it.piezas }.flatMap { it.lugares }
+        // Sin exigir que estén todos los tipos: el catálogo se actualiza solo y un evento puede terminar.
+        assertTrue(lugares.size > 1_000)
         for (tipo in TipoLugar.entries) {
             val enJson = Regex("\"tipo\": ?\"${tipo.name.lowercase()}\"").findAll(texto).count()
-            assertTrue("$tipo no aparece", enJson > 0)
             assertEquals("$tipo", enJson, lugares.count { it.tipo == tipo })
         }
         assertTrue(lugares.all { it.detalles.isNotEmpty() })

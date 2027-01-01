@@ -50,7 +50,7 @@ class BuscadorTest {
 
     private fun datos() = runBlocking { app.repositorio.leer().datos }
 
-    private fun objeto(nombre: String) = runBlocking { app.catalogo()!!.objetos.first { it.nombre == nombre } }
+    private fun objeto(nombre: String) = runBlocking { app.objetos().first { it.nombre == nombre } }
 
     private fun guardar(datos: DatosUsuario) = runBlocking { app.repositorio.modificar("carga") { datos } }
 

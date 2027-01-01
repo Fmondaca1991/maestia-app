@@ -41,8 +41,10 @@ import cl.maestria.app.formatear
 import cl.maestria.nucleo.DONDE_WIKI
 import cl.maestria.nucleo.Estado
 import cl.maestria.nucleo.Objeto
+import cl.maestria.nucleo.ParaUnir
 import cl.maestria.nucleo.Pieza
 import cl.maestria.nucleo.cantidadDe
+import cl.maestria.nucleo.esPropio
 import cl.maestria.nucleo.puntosGanados
 import cl.maestria.nucleo.puntosPendientes
 import cl.maestria.nucleo.urlWiki
@@ -57,6 +59,9 @@ fun PantallaDetalle(
     alCambiarRango: (Objeto, Int) -> Unit,
     alMasterizar: (Objeto) -> Unit,
     alCambiarPieza: (Objeto, Pieza, Int) -> Unit,
+    porUnir: ParaUnir?,
+    alUnir: (ParaUnir) -> Unit,
+    alQuitar: (Objeto) -> Unit,
 ) {
     if (item == null) return ListaVacia(stringResource(R.string.objeto_no_encontrado))
     val (objeto, progreso, estado) = item
@@ -69,12 +74,15 @@ fun PantallaDetalle(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(estado.nombre), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             val datos = listOfNotNull(
+                stringResource(R.string.nuevo).takeIf { item.nuevo },
                 objeto.grupo,
                 stringResource(R.string.maestria_requerida, objeto.maestriaRequerida).takeIf { objeto.maestriaRequerida > 0 },
                 stringResource(R.string.no_obtenible).takeIf { !objeto.obtenible },
             )
             Text(datos.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+
+        if (porUnir != null) TarjetaUnir(porUnir, alUnir)
 
         val tengo = progreso.tengo
         Row(
@@ -130,6 +138,7 @@ fun PantallaDetalle(
         }
 
         if (!sinOrigen) EnlaceWiki(objeto, destacado = false)
+        if (objeto.esPropio) OutlinedButton({ alQuitar(objeto) }) { Text(stringResource(R.string.quitar_propio)) }
     }
 
     if (editando) {
@@ -137,6 +146,14 @@ fun PantallaDetalle(
             editando = false
             alCambiarRango(objeto, it)
         }
+    }
+}
+
+@Composable
+fun TarjetaUnir(par: ParaUnir, alUnir: (ParaUnir) -> Unit) {
+    Tarjeta(stringResource(R.string.unir_titulo, par.delCatalogo.nombre)) {
+        Text(stringResource(R.string.unir_nota))
+        Button({ alUnir(par) }) { Text(stringResource(R.string.unir)) }
     }
 }
 

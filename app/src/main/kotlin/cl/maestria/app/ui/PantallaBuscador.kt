@@ -169,7 +169,8 @@ private fun Resultados(estado: EstadoApp.Listo, texto: String, modelo: MaestriaV
             }
         }
         items(hallazgos, key = { it.objeto.id }) { hallazgo ->
-            val item = estado.porId.getValue(hallazgo.objeto.id)
+            // Puede faltar un instante: por ejemplo, al deshacer un objeto agregado a mano.
+            val item = estado.porId[hallazgo.objeto.id] ?: return@items
             val estaAbierto = abierto == hallazgo.objeto.id
             Cabecera(item, hallazgo.piezasDeAhi, estaAbierto) { abierto = if (estaAbierto) null else hallazgo.objeto.id }
             if (estaAbierto) Piezas(item, hallazgo.piezasDeAhi, { objeto, pieza, cantidad -> modelo.cambiarPieza(objeto, pieza, cantidad) }) { modelo.cambiarTengo(it, true) }
@@ -186,7 +187,7 @@ private fun Cabecera(item: ObjetoConProgreso, deAhi: Map<Pieza, String>, abierto
         Modifier.fillMaxWidth().clickable(onClick = alTocar).semantics { stateDescription = descripcion }.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(item.objeto.nombre, style = MaterialTheme.typography.titleMedium)
+        Text(conNuevo(item), style = MaterialTheme.typography.titleMedium)
         Text(
             stringResource(R.string.estado_y_piezas, stringResource(item.estado.nombre), tengo, total),
             style = MaterialTheme.typography.bodyMedium,

@@ -1,0 +1,114 @@
+name: Versión
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Número de la versión, por ejemplo 1.0.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version
+
+# Con bash explícito, una falla antes de "|" también detiene el paso.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERSION_NAME: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Revisar los datos antes de empezar
+        env:
+          # Solo se pregunta si existen: aquí no llega ningún valor.
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD != '' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS != '' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
+        run: |
+          error=0
+          for nombre in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ "${!nombre}" != true ]; then echo "::error::Falta el secreto $nombre."; error=1; fi
+          done
+          if [ "$GITHUB_REF" != refs/heads/main ]; then echo "::error::La versión se publica solo desde main."; error=1; fi
+          if ! [[ $VERSION_NAME =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::La versión debe tener la forma 1.0.0."
+            error=1
+          elif gh api "repos/$GH_REPO/git/ref/tags/v$VERSION_NAME" >/dev/null 2>&1; then
+            echo "::error::La versión $VERSION_NAME ya existe: usa un número mayor."
+            error=1
+          fi
+          exit $error
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Número interno
+        # Cada ejecución tiene un número mayor que la anterior, así que versionCode siempre sube.
+        run: echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >>"$GITHUB_ENV"
+      - name: Pruebas, lint y APK sin firmar
+        run: ./gradlew test lint assembleRelease -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" --stacktrace
+      - name: Bajar la versión anterior para comparar su firma
+        run: |
+          anterior=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // empty')
+          if [ -n "$anterior" ]; then
+            gh release download "$anterior" --pattern '*.apk' --output "$RUNNER_TEMP/anterior.apk"
+            echo "ANTERIOR=$RUNNER_TEMP/anterior.apk" >>"$GITHUB_ENV"
+          fi
+      - name: Firmar y comprobar la firma
+        # Único paso que recibe los secretos. No corre Gradle ni código de terceros.
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          .github/scripts/firmar.sh app/build/outputs/apk/release/app-release-unsigned.apk \
+            "maestria-$VERSION_NAME.apk" ${ANTERIOR:+"$ANTERIOR"} | tee "$RUNNER_TEMP/firma.txt"
+          {
+            echo "Maestría $VERSION_NAME (número interno $VERSION_CODE)."
+            echo
+            echo "Descarga \`maestria-$VERSION_NAME.apk\` en el teléfono y ábrela. Se instala sobre la versión anterior sin perder los datos."
+            echo
+            cat "$RUNNER_TEMP/firma.txt"
+          } >notas.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: version-firmada
+          path: |
+            maestria-*.apk
+            notas.md
+          if-no-files-found: error
+
+  # Solo llega aquí si la firma se comprobó. Es el único trabajo que puede escribir en el repositorio.
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: version-firmada
+      - name: Publicar en Releases
+        env:
+          VERSION_NAME: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "v$VERSION_NAME" "maestria-$VERSION_NAME.apk" --target "$GITHUB_SHA" \
+            --title "Maestría $VERSION_NAME" --notes-file notas.md
