@@ -32,7 +32,7 @@ def src(k):
     return None
 P={'Blueprint':'Plano','Chassis':'Chasis','Neuroptics':'Neurópticas','Systems':'Sistemas','Barrel':'Cañón','Barrels':'Cañones','Receiver':'Receptor','Receivers':'Receptores','Stock':'Culata','Blade':'Hoja','Blades':'Hojas','Handle':'Mango','Hilt':'Empuñadura','Grip':'Agarre','String':'Cuerda','Upper Limb':'Pala superior','Lower Limb':'Pala inferior','Link':'Enlace','Head':'Cabeza','Disc':'Disco','Ornament':'Ornamento','Gauntlet':'Guantelete','Boot':'Bota','Harness':'Arnés','Wings':'Alas','Carapace':'Caparazón','Cerebrum':'Cerebro','Band':'Correa','Buckle':'Hebilla','Pouch':'Bolsa','Stars':'Estrellas','Guard':'Guarda','Hook':'Gancho','Heatsink':'Disipador','Chain':'Cadena','Motor':'Motor','Engine':'Motor','Subcortex':'Subcórtex'}
 Q={'Assassination':'asesinato','Defense':'defensa','Survival':'supervivencia','Disruption':'disrupción','Caches':'alijos','Skirmish':'escaramuza','Spy':'espionaje','Exterminate':'exterminio','Ascension':'ascensión','Infested Salvage':'rescate infestado','Defection':'deserción'}
-PL={'Earth':'Tierra','Mercury':'Mercurio','Mars':'Marte','Saturn':'Saturno','Uranus':'Urano','Neptune':'Neptuno','Pluto':'Plutón','Veil Proxima':'Velo Próxima','Kuva Fortress':'Fortaleza Kuva','Phobos':'Fobos','Ceres':'Ceres'}
+PL={'Earth':'Tierra','Mercury':'Mercurio','Mars':'Marte','Saturn':'Saturno','Uranus':'Urano','Neptune':'Neptuno','Pluto':'Plutón','Veil Proxima':'Velo Próxima','Kuva Fortress':'Fortaleza Kuva','Phobos':'Fobos','Ceres':'Ceres','Jupiter':'Júpiter'}
 def es(l):
     l=l.replace(', Rotation ',', rot. ')
     if l.startswith('Duviri/Endless'): return 'Circuito de Duviri'
@@ -54,6 +54,50 @@ def psrc(k):
     if r[0]=='V': return 'En bóveda: '+r[1][0]
     nd=[d for d in ds if not re.match('Duviri/|Cephalon Simaris',d['location'])] or ds
     return es(max(nd,key=lambda d:d.get('chance') or 0)['location'])
+ENEMIGOS='Enemigos y jefes'
+VENDE={'Ostron':'Cetus','Quills':'Cetus','Solaris United':'Fortuna','Vox Solaris':'Fortuna','Ventkids':'Fortuna','Entrati':'Deimos','NecraLoid':'Deimos','The Holdfasts':'Zariman',"Kahl's Garrison":'Guarnición de Kahl','Operational Supply':'Evento',
+ 'Arbiters of Hexis':'Sindicatos','Cephalon Suda':'Sindicatos','Steel Meridian':'Sindicatos','New Loka':'Sindicatos','Red Veil':'Sindicatos','The Perrin Sequence':'Sindicatos'}
+CONTRATO={'Cetus':'Cetus','Ghoul':'Cetus','Orb Vallis':'Fortuna','Fortuna':'Fortuna','Cambion':'Deimos','Necralisk':'Deimos','Isolation':'Deimos','Zariman':'Zariman','WF1999':'Höllvania'}
+FIJAS=[('Mercado','Mercado','vendedor'),('Dojo','Dojo del clan','dojo'),('Baro',"Baro Ki'Teer",'vendedor'),('Lich','Lich de Kuva','enemigo'),('Hermana','Hermana de Parvos','enemigo'),('Ergo Glast','Ergo Glast (relés)','vendedor'),('Invasiones','Invasiones','mision'),('Sindicato','Sindicatos','vendedor'),('Aventura','Aventuras','otro'),('Railjack','Railjack','otro'),('Incubadora','Incubadora de la nave','otro'),('Regalo','Regalos de aniversario','evento'),
+ ('Cetus','Cetus','vendedor'),('Fortuna','Fortuna','vendedor'),('Deimos','Deimos','vendedor'),('Duviri','Duviri','vendedor'),('Europa','Europa','mision'),('Höllvania','Höllvania','enemigo')]
+def zona_de(l):
+    """Zona, tipo y detalle de un lugar de la fuente."""
+    if l.startswith('Cephalon Simaris'): return 'Cephalon Simaris','vendedor',es(l)
+    if l.startswith('Operation: '): return 'Evento','evento',l[11:].replace(', Rotation ',', rot. ')
+    if 'Bounty)' in l:
+        for k,z in CONTRATO.items():
+            if k in l: return z,'contrato',es(l)
+    m=re.match(r'([^/(]+?)(?: \([^)]*\))?, ',l)
+    if m and m[1] in VENDE:
+        z=VENDE[m[1]]; return z,'evento' if z=='Evento' else 'vendedor',es(l)
+    if l.startswith('Duviri/Endless'): return 'Duviri','mision','Circuito de Duviri'
+    if l.startswith('Duviri'): return 'Duviri','mision',es(l)
+    if l.startswith('Void Storm'): return 'Railjack','mision',es(l)
+    if 'Granum Void' in l: return 'Vacío Granum','mision',es(l)
+    if l.startswith('Nokko:'): return 'Deimos','mision',es(l)
+    if 'Sanctuary Onslaught' in l: return 'Ataque al Santuario','mision',l.replace('Elite Sanctuary Onslaught','Élite').replace('Sanctuary Onslaught','Normal').replace(', Rotation ',', rot. ')
+    if l.startswith('Zariman'): return 'Zariman','mision',es(l)
+    if 'Deimos' in l and '/' not in l: return 'Deimos','mision',es(l)
+    if '/' in l:
+        z=l.split('/')[0]; z='Deimos' if 'Deimos' in z else z; return PL.get(z,z),'mision',es(l)
+    return ENEMIGOS,'enemigo',es(l)
+def lugares(k,w):
+    """Todas las zonas donde se consigue una pieza, con hasta 3 detalles por zona, del mas probable al menos."""
+    if w.startswith(('Arma aparte','Ver en la wiki','Exclusivo')): return []
+    ds=sorted((k or {}).get('drops') or [],key=lambda d:(-(d.get('chance') or 0),d['location']))
+    rs=list(dict.fromkeys(' '.join(d['location'].split()[:2]) for d in ds if 'Relic' in d['location']))
+    L=[]
+    if rs:
+        vivas=[r for r in rs if rel.get(r)]
+        L=[('Reliquias '+r.split()[0],'reliquia',r) for r in sorted(vivas)] or [('En bóveda','boveda',r) for r in sorted(rs)]
+    L+=[zona_de(d['location']) for d in ds if 'Relic' not in d['location']]
+    if not L:
+        L=[next(((z,t,w) for k2,z,t in FIJAS if k2 in w),('Otros','otro',w))]
+    out={}
+    for z,t,d in L:
+        e=out.setdefault(z,{'zona':z,'tipo':t,'detalles':[]})
+        if d not in e['detalles'] and len(e['detalles'])<3: e['detalles'].append(d)
+    return list(out.values())
 DOJO='Banshee Nezha Volt Wukong Zephyr Vauban Dagath Yareli Djinn Helios Amesha Elytron Itzal'.split()
 MARK='Braton Lato Lex Strun Carrier Dethcube Shade Wyrm Diriga'.split()
 INV=['Latron Wraith','Strun Wraith','Snipetron Vandal','Karak Wraith','Dera Vandal','Twin Vipers Wraith','Sheev']
@@ -124,9 +168,9 @@ for s,x in A:
                     mk[('D ' if clan else 'M ' if x.get('bpCost') else 'W ')+n]+=1
                 else: w=fallback(*otro) if otro else fb
         if q>1: p+=' x'+str(q)
-        ps.append((p,w))
+        ps.append((p,w,lugares(None if u in N else C.get(u),w)))
     ps.sort(key=lambda a:a[0]!='Plano')
-    if not ps: ps=[('Ejemplar',fb)]
+    if not ps: ps=[('Ejemplar',fb,lugares(None,fb))]
     g=grp(s,x); per=200 if (s in('Warframes','Archwing','Sentinels','Pets') or x.get('type')=='K-Drive Component') else 100
     cap=40 if x.get('maxLevelCap')==40 or x.get('type')=='Necramech' else 30
     rows[g].append((n,per,cap,ps)); META[n]=(x['uniqueName'],x.get('masteryReq') or 0,bool(x.get('isPrime')),[N[u] if u in N else None for u in cnt])
@@ -141,9 +185,9 @@ def objetos():
         for n,per,cap,ps in r:
             uid,mr,prime,_=META.get(n,('manual/'+re.sub(r'\W+','-',n.lower()).strip('-'),0,False,[]))
             L=[]
-            for p,w in ps:
+            for p,w,*z in ps:
                 m=re.match(r'(.*) x(\d+)$',p); nm=m[1] if m else p; q=int(m[2]) if m else 1
-                d={'nombre':nm,'cantidad':q,'donde':w}
+                d={'nombre':nm,'cantidad':q,'donde':w,'lugares':z[0] if z else lugares(None,w)}
                 if w.startswith('Arma aparte'): d['objetoId']=META[nm][0]
                 L.append(d)
             out.append({'id':uid,'nombre':n,'grupo':GR[gi],'puntosPorRango':per,'rangoMax':cap,'maestriaRequerida':mr,'prime':prime,'obtenible':not any('Fundadores' in p['donde'] for p in L),'piezas':L})
